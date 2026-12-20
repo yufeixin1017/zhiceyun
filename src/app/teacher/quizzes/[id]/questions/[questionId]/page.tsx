@@ -3,6 +3,7 @@ import { ArrowLeft, BarChart3, CheckCircle2, ChevronRight, ClipboardList, UsersR
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { RichText } from "@/components/rich-text";
 import { StudentList } from "@/components/student-list";
 import { getQuestionAnalysis } from "@/lib/answer-analysis";
 import { QUESTION_TYPE_LABELS } from "@/lib/domain";
@@ -45,10 +46,10 @@ export default async function QuestionAnalysisPage({ params, searchParams }: {
           <Link href={backHref} className="btn btn-secondary"><ArrowLeft size={16} />{backLabel}</Link>
         </div>
         <section className="card panel analysis-question-card">
-          <div className="panel-header"><div><h2>题目与标准答案</h2><p>{question.score} 分 · 仅教师端可见</p></div><ClipboardList size={20} className="soft" /></div>
-          <h3 className="analysis-question-stem">{question.stem}</h3>
-          <div className="result-answer-grid"><div className="result-answer"><span>正确答案</span>{getAnswerLabel(question.type, question.answer)}</div><div className="result-answer"><span>知识点</span>{question.knowledgePoint}</div></div>
-          <div className="explanation"><strong>答案解析</strong><br />{question.explanation}</div>
+          <div className="panel-header"><div><h2>题目与标准答案</h2><p>{question.score} 分{question.type === "short_answer" ? ` · 全班均分 ${analysis.averageScore} 分` : ""} · 仅教师端可见</p></div><ClipboardList size={20} className="soft" /></div>
+          <div className="analysis-question-stem"><RichText text={question.stem} /></div>
+          <div className="result-answer-grid"><div className="result-answer"><span>{question.type === "short_answer" ? "参考答案" : "正确答案"}</span><RichText text={getAnswerLabel(question.type, question.answer)} /></div><div className="result-answer"><span>知识点</span>{question.knowledgePoint}</div></div>
+          <div className="explanation"><strong>答案解析</strong><RichText text={question.explanation} /></div>
         </section>
         <section className="stats-grid" aria-label="本题作答统计">
           <div className="card stat-card"><div className="stat-card-icon"><UsersRound size={21} /></div><div><div className="stat-card-label">作答人数</div><div className="stat-card-value">{analysis.total}<small>人</small></div></div></div>

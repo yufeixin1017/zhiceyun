@@ -3,6 +3,8 @@ import { ArrowLeft, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, Target, 
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { RichText } from "@/components/rich-text";
+import { TeacherReviewPanel } from "@/components/teacher-review-panel";
 import { QUESTION_TYPE_LABELS } from "@/lib/domain";
 import { gradeSubmission } from "@/lib/scoring";
 import { getTeacherQuiz, getSubmission } from "@/lib/store";
@@ -20,7 +22,7 @@ export default async function StudentSubmissionPage({ params }: {
   const [quiz, submission] = await Promise.all([getTeacherQuiz(id, teacher.id), getSubmission(id, submissionId)]);
   if (!quiz || !submission) notFound();
   const grade = gradeSubmission(quiz.questions, submission.answers);
-  const accuracy = Math.round((submission.correctCount / quiz.questions.length) * 100);
+  const scoreRate = Math.round((submission.score / submission.totalScore) * 100);
 
   return (
     <>
@@ -28,24 +30,56 @@ export default async function StudentSubmissionPage({ params }: {
       <main className="page-container">
         <div className="breadcrumb"><Link href="/teacher">测验工作台</Link><ChevronRight size={13} /><Link href={`/teacher/quizzes/${quiz.id}`}>测验结果</Link><ChevronRight size={13} /><span>学生作答</span></div>
         <div className="page-heading">
-          <div><div style={{ display: "flex", gap: 9, alignItems: "center", marginBottom: 9 }}><span className="badge badge-type">{submission.studentName}</span>{submission.studentNo && <span className="badge badge-ai">{submission.studentNo}</span>}</div><h1>学生逐题作答</h1><p>{quiz.title} · {quiz.courseName}</p></div>
+          <div>
+            <div style={{ display: "flex", gap: 9, alignItems: "center", marginBottom: 9 }}>
+              <span className="badge badge-type">{submission.studentName}</span>
+              {submission.studentNo && <span className="badge badge-ai">{submission.studentNo}</span>}
+            </div>
+            <h1>学生逐题作答</h1>
+            <p>{quiz.title} · {quiz.courseName}</p>
+          </div>
           <Link href={`/teacher/quizzes/${quiz.id}`} className="btn btn-secondary"><ArrowLeft size={16} />返回班级统计</Link>
         </div>
+
         <section className="stats-grid" aria-label="学生成绩概览">
           <div className="card stat-card"><div className="stat-card-icon"><ClipboardCheck size={21} /></div><div><div className="stat-card-label">总得分</div><div className="stat-card-value">{submission.score}<small>/ {submission.totalScore}</small></div></div></div>
-          <div className="card stat-card"><div className="stat-card-icon green"><CheckCircle2 size={21} /></div><div><div className="stat-card-label">答对题数</div><div className="stat-card-value">{submission.correctCount}<small>/ {quiz.questions.length}</small></div></div></div>
-          <div className="card stat-card"><div className="stat-card-icon orange"><Target size={21} /></div><div><div className="stat-card-label">正确率</div><div className="stat-card-value">{accuracy}<small>%</small></div></div></div>
+          <div className="card stat-card"><div className="stat-card-icon green"><CheckCircle2 size={21} /></div><div><div className="stat-card-label">达标题数</div><div className="stat-card-value">{submission.correctCount}<small>/ {quiz.questions.length}</small></div></div></div>
+          <div className="card stat-card"><div className="stat-card-icon orange"><Target size={21} /></div><div><div className="stat-card-label">得分率</div><div className="stat-card-value">{scoreRate}<small>%</small></div></div></div>
           <div className="card stat-card"><div className="stat-card-icon green"><Clock3 size={21} /></div><div><div className="stat-card-label">提交时间</div><div style={{ fontSize: 14, fontWeight: 650 }}>{formatDate(submission.submittedAt)}</div></div></div>
         </section>
-        <div className="panel-header"><div><h2>逐题答案与解析</h2><p>对照学生答案、标准答案和每题得分</p></div></div>
+
+        <div className="panel-header"><div><h2>逐题答案、AI 评阅与人工复核</h2><p>简答题展示 Rubric 采分点与置信度，支持教师改分并即时重算总分</p></div></div>
         {quiz.questions.map((question, index) => {
-          const result = grade.results.find((item) => item.questionId === question.id)!;
+          const fallback = grade.results.find((item) => item.questionId === question.id)!;
+          const stored = submission.answerDetails?.[question.id];
+          const detail = stored ?? { earnedScore: fallback.earnedScore, isCorrect: fallback.isCorrect };
+          const studentAnswer = submission.answers[question.id] ?? [];
           return (
-            <article className={`card result-question ${result.isCorrect ? "correct" : "incorrect"}`} key={question.id}>
-              <div className="student-question-head"><span className="question-number">{index + 1}</span><span className="badge badge-type">{QUESTION_TYPE_LABELS[question.type]}</span><Link className="question-link" href={`/teacher/quizzes/${quiz.id}/questions/${question.id}?from=student&submissionId=${submission.id}`}>查看全班作答</Link><span className={`result-status ${result.isCorrect ? "correct" : "incorrect"}`}>{result.isCorrect ? <CheckCircle2 size={14} /> : <X size={14} />}{result.earnedScore} / {question.score} 分</span></div>
-              <h3 className="analysis-question-stem">{question.stem}</h3>
-              <div className="result-answer-grid"><div className="result-answer"><span>学生答案</span>{getStudentAnswerLabel(question.type, result.studentAnswer)}</div><div className="result-answer"><span>正确答案</span>{getAnswerLabel(question.type, question.answer)}</div></div>
-              <div className="explanation"><strong>解析 · {question.knowledgePoint}</strong><br />{question.explanation}</div>
+            <article className={`card result-question ${detail.isCorrect ? "correct" : "incorrect"}`} key={question.id}>
+              <div className="student-question-head">
+                <span className="question-number">{index + 1}</span>
+                <span className="badge badge-type">{QUESTION_TYPE_LABELS[question.type]}</span>
+                <Link className="question-link" href={`/teacher/quizzes/${quiz.id}/questions/${question.id}?from=student&submissionId=${submission.id}`}>查看全班作答</Link>
+                <span className={`result-status ${detail.isCorrect ? "correct" : "incorrect"}`}>
+                  {detail.isCorrect ? <CheckCircle2 size={14} /> : <X size={14} />}
+                  {detail.earnedScore} / {question.score} 分
+                </span>
+              </div>
+              <div className="analysis-question-stem"><RichText text={question.stem} /></div>
+              <div className="result-answer-grid">
+                <div className="result-answer"><span>学生答案</span><RichText text={getStudentAnswerLabel(question.type, studentAnswer)} /></div>
+                <div className="result-answer"><span>{question.type === "short_answer" ? "参考答案" : "正确答案"}</span><RichText text={getAnswerLabel(question.type, question.answer)} /></div>
+              </div>
+              {(question.type === "short_answer" || stored?.rubricDetails?.length || stored?.teacherReviewed) && (
+                <TeacherReviewPanel
+                  quizId={quiz.id}
+                  submissionId={submission.id}
+                  questionId={question.id}
+                  maxScore={question.score}
+                  detail={detail}
+                />
+              )}
+              <div className="explanation"><strong>解析 · {question.knowledgePoint}</strong><RichText text={question.explanation} /></div>
             </article>
           );
         })}
