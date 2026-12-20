@@ -2,6 +2,19 @@ import type { QuestionType } from "./domain";
 
 const APP_TIME_ZONE = "Asia/Shanghai";
 
+export function getBeijingGreeting(now: Date = new Date()): string {
+  const hourText = new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    hourCycle: "h23",
+    timeZone: APP_TIME_ZONE,
+  }).formatToParts(now).find((part) => part.type === "hour")?.value ?? "0";
+  const hour = Number(hourText);
+  if (hour >= 5 && hour < 12) return "上午好";
+  if (hour >= 12 && hour < 14) return "中午好";
+  if (hour >= 14 && hour < 18) return "下午好";
+  return "晚上好";
+}
+
 export function formatDate(date: string): string {
   return new Intl.DateTimeFormat("zh-CN", {
     month: "2-digit",

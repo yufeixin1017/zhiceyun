@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatDate, formatDateTime } from "./utils";
+import { formatDate, formatDateTime, getBeijingGreeting } from "./utils";
 
 describe("date formatting", () => {
   it("displays UTC timestamps in Beijing time regardless of server timezone", () => {
@@ -19,5 +19,13 @@ describe("date formatting", () => {
     const formatted = formatDateTime("2026-01-01T16:00:00.000Z");
     assert.match(formatted, /2026[/-]01[/-]02/);
     assert.match(formatted, /00:00:00/);
+  });
+
+  it("returns Beijing time-aware greetings", () => {
+    assert.equal(getBeijingGreeting(new Date("2026-12-20T01:00:00.000Z")), "上午好"); // 09:00 CST
+    assert.equal(getBeijingGreeting(new Date("2026-12-20T04:30:00.000Z")), "中午好"); // 12:30 CST
+    assert.equal(getBeijingGreeting(new Date("2026-12-20T07:00:00.000Z")), "下午好"); // 15:00 CST
+    assert.equal(getBeijingGreeting(new Date("2026-12-20T15:00:00.000Z")), "晚上好"); // 23:00 CST
+    assert.equal(getBeijingGreeting(new Date("2026-12-20T18:00:00.000Z")), "晚上好"); // 02:00 CST
   });
 });
