@@ -1,8 +1,8 @@
-# 智测云
+# 智测云 V2
 
-> 面向高校课堂的 AI 随堂测验生成与自动评阅平台
+> 面向高校课堂的多阶段 Agent 随堂测评、语义评阅与学情诊断闭环平台
 
-智测云用于简化随堂测验中的出题、收卷和统计工作。教师输入真实课堂内容后，AI 生成选择、判断和简短填空题；教师审核并发布，学生通过链接或二维码作答，服务端自动评分并生成班级学情分析。
+智测云 V2 将高校课堂随堂测验从“单次调用大模型出客观题”升级为完整的 **「教 → 测 → 评 → 诊 → 补」** 教学闭环：教师拖拽上传 **PDF / PPTX / DOCX / Markdown** 课件，**4 阶段 SSE 流式 Agent** 可视化完成知识图谱规划、结构化出题与独立 Critic 审校；支持 **LaTeX 数学公式、代码块、简答题 Rubric 语义评阅与教师复核改分**；配备 **深色高对比实时课堂投屏大屏**、**交互式分数段/雷达图**、**AI 班级诊断与 3 分钟讲评提纲**、**薄弱点一键生成巩固测验**，以及学生端 **苏格拉底式 AI 错题导师**。
 
 项目仓库：**https://github.com/yufeixin1017/zhiceyun**
 
@@ -12,230 +12,124 @@
 - 教师手机号：`16666666666`
 - 密码：`qwer@1234`
 
-该账号仅用于本次比赛评审，已于 2026 年 11 月 16 日通过公网登录验证。学生打开测验链接或扫描二维码后，不需要注册即可作答。
+> 学生打开测验链接或扫描二维码后无需注册即可作答。
 
-## 一、10 分钟极速复现指南
+---
 
-下面是从空目录运行这套系统所需的环境和步骤。按顺序完成数据库迁移、环境变量配置、测试和启动即可，不需要额外准备示例题目。
+## 一、1 分钟一键复现（Docker Compose 推荐路径）
 
-### 1. 环境配置清单
+评委无需手动安装 MySQL、建账号或逐条执行 SQL 迁移。执行下面两条命令即可启动包含**自动数据库迁移（`001`–`005`）+ 评审演示数据**的完整系统：
 
-| 软件或服务 | 要求 | 用途 |
+```bash
+cp .env.docker.example .env
+# 可选：在 .env 中填入真实 AI_API_KEY（DeepSeek 或任意 OpenAI 兼容接口）
+docker compose up -d --build
+```
+
+启动完成后自动就绪：
+
+- 产品首页：http://localhost:3000
+- 教师登录：http://localhost:3000/login（默认自动初始化演示账号 `16666666666` / `qwer@1234` 及 3 门含公式、代码、简答题 Rubric、AI 诊断与虚拟学生作答的课程测验）
+- 数据库健康检查：http://localhost:3000/api/health
+
+> 幂等保证：自动 Seed 仅在演示账号名下无任何测验时执行，绝不会覆盖已有数据；如需关闭自动 Seed，在 `.env` 设置 `AUTO_SEED_DEMO=false`。
+
+---
+
+## 二、10 分钟手动复现指南（本地 Node + MySQL）
+
+### 1. 环境要求
+
+| 软件 | 推荐版本 | 用途 |
 |---|---|---|
-| Node.js | 推荐 22.x，最低 20.9 | Next.js 与构建工具运行环境 |
-| pnpm | 推荐 11.x | 安装项目依赖 |
-| MySQL | 8.x | 保存教师、测验、题目、提交和逐题答案 |
-| OpenAI 兼容 API | 必须配置才能 AI 出题 | 提供 `/chat/completions` 接口 |
-| Cloudflare Tunnel | 可选 | 学生跨网络扫码访问 |
-| Docker / Docker Compose | 可选 | 容器化部署，不是必需 |
+| Node.js | 22.x（最低 20.9） | Next.js 与脚本运行环境 |
+| pnpm | 11.x | 依赖安装 |
+| MySQL | 8.x | 持久化教师、测验、题目、提交、Rubric 评阅与 AI 诊断 |
+| OpenAI 兼容 API | DeepSeek 等 | 启用实时 AI 出题、审校、语义评阅、诊断与导师对话 |
 
-直接依赖版本：
-
-| 依赖 | 当前版本 |
-|---|---|
-| Next.js | 16.4.6 |
-| React / React DOM | 19.3.1 |
-| TypeScript | 5.9.3 |
-| Drizzle ORM | 0.45.4 |
-| mysql2 | 3.24.6 |
-| Zod | 4.6.7 |
-| lucide-react | 1.71.0 |
-| qrcode.react | 4.2.0 |
-
-完整锁定版本见 `package.json` 和 `pnpm-lock.yaml`。
-
-### 2. 获取代码与安装依赖（约 2 分钟）
+### 2. 安装依赖与配置环境变量
 
 ```bash
 git clone https://github.com/yufeixin1017/zhiceyun.git
 cd zhiceyun
 pnpm install --frozen-lockfile
-```
-
-如果 pnpm 未安装：
-
-```bash
-npm install -g pnpm@11
-```
-
-### 3. 初始化 MySQL（约 2 分钟）
-
-确保 MySQL 已启动，然后执行：
-
-```bash
-for file in database/migrations/00*.sql; do
-  echo "执行 $file"
-  mysql -u root -p < "$file" || break
-done
-```
-
-依次输入 MySQL root 密码。脚本包含 `USE zhiceyun`，会创建数据库、核心表和迁移记录，执行到：
-
-```text
-001_initial_schema
-002_teacher_phone_login
-003_remove_generation_mode
-004_submission_late_status
-```
-
-建议为应用创建独立数据库账号，不要用 root 作为长期运行账号：
-
-```sql
-CREATE USER IF NOT EXISTS 'zhiceyun'@'127.0.0.1'
-  IDENTIFIED BY '请替换为数据库密码';
-GRANT ALL PRIVILEGES ON zhiceyun.* TO 'zhiceyun'@'127.0.0.1';
-FLUSH PRIVILEGES;
-```
-
-密码建议只使用字母和数字；其他字符需要进行 URL 编码。
-
-### 4. 配置环境变量（约 1 分钟）
-
-本地开发复制模板：
-
-```bash
 cp .env.example .env.local
 ```
 
 编辑 `.env.local`：
 
 ```dotenv
-# 必填：OpenAI 兼容的大模型接口
 AI_API_KEY=你的真实模型密钥
 AI_BASE_URL=https://api.deepseek.com
 AI_MODEL=deepseek-chat
-
-# 必填：MySQL 连接串
 DATABASE_URL=mysql://zhiceyun:你的数据库密码@127.0.0.1:3306/zhiceyun
-
-# 本地 HTTP 开发可以设为 false；公网 HTTPS 必须为 true
 COOKIE_SECURE=false
-
-# 可选：学生跨网络访问时填写公网地址
-# PUBLIC_BASE_URL=https://你的隧道域名
+# PUBLIC_BASE_URL=https://你的公网域名或隧道地址
 ```
 
-`AI_BASE_URL` 填写到 API 根路径，程序会请求：
-
-```text
-POST {AI_BASE_URL}/chat/completions
-```
-
-其他 OpenAI 兼容服务只需替换 `AI_BASE_URL` 和 `AI_MODEL`。**未配置模型时，系统明确提示并禁止生成，不提供预置题目冒充 AI 输出。**
-
-密钥只保存在 `.env.local`，该文件已被 `.gitignore` 排除，不要提交到仓库。
-
-### 5. 测试、构建与启动（约 3 分钟）
+### 3. 一键幂等迁移与可选演示数据
 
 ```bash
-pnpm test
-pnpm typecheck
-pnpm build
-pnpm start
+# 仅执行尚未应用的 SQL 迁移（001~005）
+pnpm db:bootstrap
+
+# 或同时为演示账号注入 3 门 V2 课程测验（不覆盖已有数据）
+AUTO_SEED_DEMO=true pnpm db:bootstrap
 ```
 
-默认访问地址：
-
-- 产品首页：http://localhost:3000
-- 教师登录：http://localhost:3000/login
-- 首次初始化：http://localhost:3000/setup
-- 教师注册：http://localhost:3000/register
-- 数据库健康检查：http://localhost:3000/api/health
-
-macOS 也可以双击 `启动智测云.command`，启动器会检查依赖、构建并启动项目。MySQL 需已启动并完成迁移。
-
-### 6. 首次使用（约 2 分钟）
-
-1. 打开 `/setup` 创建首个教师账号；
-2. 使用手机号注册或登录；
-3. 输入真实课程名称、课堂主题和讲义要点；
-4. 选择题量、题型、难度和答题限时；
-5. 点击“AI 生成测验”；
-6. 审核题目、答案、解析和知识点，保存并发布；
-7. 将链接或二维码分享给学生；
-8. 学生输入姓名、学号并作答；
-9. 教师查看成绩、逐题分析、学生名单和 CSV 导出。
-
-首次初始化会接管原有本地系统账号的数据归属，后续注册的教师拥有独立工作台。
-
-## 二、公网访问与二维码
-
-分享地址按以下优先级生成：
-
-1. `PUBLIC_BASE_URL`；
-2. 教师当前使用的非回环地址；
-3. 本机局域网 IPv4 地址。
-
-跨网络演示可使用 Cloudflare Quick Tunnel：
+### 4. 测试、评测、构建与启动
 
 ```bash
-cloudflared tunnel --url http://localhost:3000
+pnpm test        # 52 项全量单元测试
+pnpm test:eval   # 19 项离线确定性 AI 评测报告（加 --live 可跑真实 DeepSeek 端到端基准）
+pnpm typecheck   # TypeScript 严格类型检查
+pnpm build       # Next.js standalone 生产构建
+pnpm start       # 启动服务
 ```
 
-将输出地址写入 `.env.local`：
+---
 
-```dotenv
-PUBLIC_BASE_URL=https://xxxx.trycloudflare.com
-COOKIE_SECURE=true
-```
+## 三、V2 核心升级亮点（国赛版）
 
-重启服务后，分享链接和二维码都会使用该公网地址，学生可用手机流量作答。Quick Tunnel 地址变化后需同步更新并重启应用。
+| 模块 | 核心能力 | 对应文件 |
+|---|---|---|
+| **多格式课件导入** | 拖拽上传 PDF / PPTX / DOCX / MD / TXT，自动抽取章节与页码文本 | `src/lib/file-extractor.ts`、`src/app/api/quizzes/extract-file/route.ts` |
+| **4 阶段 SSE Agent** | `outline` 知识图谱规划 → 流式 `generate` → `critic` 独立审校 → `validate` 确定性编排与实时思考可视化 | `src/lib/ai-agent.ts`、`src/app/api/quizzes/generate-stream/route.ts` |
+| **编辑器 AI 协同** | 单题「AI 换一题 / 提高难度 / 降低难度 / 质检润色」、公式/代码实时预览、Rubric 配平编辑 | `src/app/teacher/quizzes/[id]/edit/quiz-editor.tsx` |
+| **简答题 Rubric 评阅** | 逐点语义打分 + 分数强制 Clamp + 置信度标注 + 教师人工复核改分与总分事务重算 | `src/lib/ai-grader.ts`、`src/components/teacher-review-panel.tsx` |
+| **公式与代码块渲染** | 安全 AST 解析 + KaTeX（`trust: false`）+ 代码块高亮，严禁正文 `dangerouslySetInnerHTML` | `src/lib/rich-text-parser.ts`、`src/components/rich-text.tsx` |
+| **AI 错题导师** | 学生成绩页按题展开流式苏格拉底启发对话（最多 6 轮 + 快捷提问芯片） | `src/components/student-tutor.tsx` |
+| **实时课堂投屏大屏** | 深色高对比投影界面 + SSE 实时跳动人数/均分/及格率/动态流/逐题掌握榜 + 匿名切换 | `src/app/teacher/quizzes/[id]/live/page.tsx` |
+| **学情雷达与闭环** | 修复同名知识点未聚合 Bug，新增分数段柱状图、60% 警戒雷达图、AI 3 分钟讲评提纲与「薄弱点一键生成巩固测验」 | `src/components/analytics-charts.tsx`、`src/components/ai-diagnosis-panel.tsx` |
+| **一键复现与量化评测** | Docker 启动自动迁移/Seed、`pnpm test:eval` 离线+在线基准报告 | `scripts/bootstrap-db.mjs`、`scripts/eval-ai.mjs` |
 
-## 三、验证与复现证据
+---
 
-### 单元测试与构建
+## 四、验证与评测证据
 
 ```bash
-pnpm test       # 35 项单元测试
-pnpm typecheck  # TypeScript 严格类型检查
-pnpm build      # Next.js 生产构建
+pnpm test             # 52 项单元测试全部通过
+pnpm test:eval        # 6 大维度 19/19 离线确定性评测 100% 通过
+pnpm typecheck        # TypeScript 零错误
+pnpm build            # Next.js 16 standalone 生产构建通过
+pnpm test:smoke       # 端到端 HTTP 冒烟回归（需先启动服务与 MySQL）
 ```
 
-### 确定性冒烟测试
+> 使用真实模型运行 `node scripts/eval-ai.mjs --live` 可现场测得 4 阶段 Agent 耗时、总分守恒、Critic 修订数与简答题 Rubric 试评结果。
 
-先启动应用，再执行：
+---
 
-```bash
-pnpm test:smoke
-```
+## 五、工程约束与安全边界
 
-测试覆盖：
-
-- 未登录拦截、教师初始化、注册、登录和退出；
-- 固定测验与 100 分校验；
-- 学生无 Cookie 作答；
-- 满分、零分与重复学号拦截；
-- 成绩页、题目分析和 CSV 导出。
-
-测试使用固定数据，不调用付费模型。默认测试账号为 `13800000000` / `Classroom2026`，仅用于独立测试数据库。需要自动初始化时可设置 `SMOKE_ALLOW_SETUP=1`；正式数据库请使用真实教师账号对应的 `TEACHER_TEST_PHONE` 和 `TEACHER_TEST_PASSWORD`。
-
-## 四、Ubuntu 生产部署
-
-原生 systemd 部署见：[Ubuntu 原生部署指南](docs/deployment-ubuntu-native.md)。
-
-Docker Compose 部署见：[Ubuntu Docker 部署指南](docs/deployment-ubuntu.md)。
-
-服务器配置文件推荐放在：
-
-```text
-/etc/zhiceyun/zhiceyun.env
-```
-
-服务器示例使用 `127.0.0.1:3100`。MySQL 仅监听本机，公网通过 Cloudflare 访问应用。
-
-## 五、项目边界与数据说明
-
-- 支持单选、多选、判断和简短填空，不包含主观题、数学过程、手写识别或图片作答；
-- 答题限时从教师发布时刻计算，超时提交标记为“超时”，仍计入统计；
-- 数据库统一以 UTC 存储时间，页面和 CSV 按 `Asia/Shanghai` 显示；
-- 教师密码使用 scrypt 哈希，会话令牌只保存 SHA-256 哈希；
-- 学生无需注册，姓名和学号属于自我声明，不用于正式身份认证；
-- 演示请使用虚拟学生数据，不上传真实敏感信息；
-- 原 `data/database.json` 仅是早期备份，不再参与运行。
+- 仓库根目录 [AGENTS.md](AGENTS.md) 明确记录了所有架构红线与 Vibe Coding 协作规范；
+- **Assessment Schema 单一真相源**：所有 AI 输出经 JSON 提取 → 归一化 → Zod 校验 → 服务端分值与 Rubric 重算四道防线；
+- **答案与评分标准隔离**：学生作答前通过 `toPublicQuiz()` 显式剥离 `answer`、`explanation`、`rubric`、`criticNote`、`aiDiagnosis`；
+- **禁止假 AI 降级**：未配置 `AI_API_KEY` 时明确报错，简答题网络异常标记 `confidence: "low"` 并交由教师人工复核；
+- **时间与安全**：数据库 UTC `DATETIME(3)` 存储，展示与导出按 `Asia/Shanghai`；密码使用 `scrypt`，会话仅存 SHA-256 哈希，CSV 导出防公式注入转义。
 
 ## 六、提交材料
 
-- [完整 AI 对话历史（Markdown）](提交材料/智测云-完整对话历史.md)
-- [AI 协同 Prompt 演进记录（PDF）](提交材料/智测云-AI协同Prompt演进记录.pdf)
-- [作品介绍文档（PDF）](提交材料/智测云-作品介绍文档.pdf)
-- [技术文档（PDF）](提交材料/智测云-技术文档.pdf)
+- [国赛升级演进与 Prompt 控制记录](提交材料/智测云-国赛升级演进与Prompt控制记录.md)
+- [国赛演示视频脚本（1080p）](提交材料/智测云-国赛演示视频脚本.md)
+- [系统架构与核心设计](docs/architecture.md)
+- [完整 AI 对话历史（省赛留档）](提交材料/智测云-完整对话历史.md)

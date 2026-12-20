@@ -4,21 +4,20 @@ services:
     restart: unless-stopped
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中设置 MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-zhiceyun_root_2026}
       MYSQL_DATABASE: zhiceyun
       MYSQL_USER: ${MYSQL_USER:-zhiceyun}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中设置 MYSQL_PASSWORD}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-zhiceyun_pass_2026}
       TZ: UTC
     volumes:
       - mysql-data:/var/lib/mysql
-      # 首次启动时按文件名顺序执行 001~004 迁移
+      # 首次启动时按文件名顺序执行全部迁移（app 启动时还会再幂等校对）
       - ./database/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s
       timeout: 5s
       retries: 30
-    # 仅绑定本机，方便排查问题；公网不要暴露 3306
     ports:
       - "127.0.0.1:3306:3306"
 
@@ -30,12 +29,13 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: mysql://${MYSQL_USER:-zhiceyun}:${MYSQL_PASSWORD}@db:3306/zhiceyun
+      DATABASE_URL: mysql://${MYSQL_USER:-zhiceyun}:${MYSQL_PASSWORD:-zhiceyun_pass_2026}@db:3306/zhiceyun
       AI_API_KEY: ${AI_API_KEY:-}
-      AI_BASE_URL: ${AI_BASE_URL:-}
-      AI_MODEL: ${AI_MODEL:-}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.deepseek.com}
+      AI_MODEL: ${AI_MODEL:-deepseek-chat}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
-      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      AUTO_SEED_DEMO: ${AUTO_SEED_DEMO:-true}
       PORT: 3000
       HOSTNAME: 0.0.0.0
     ports:
@@ -45,7 +45,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 20s
+      start_period: 25s
 
 volumes:
   mysql-data:
