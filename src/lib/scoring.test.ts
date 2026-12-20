@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Question } from "./domain";
-import { allocateScores, gradeSubmission, isAnswerCorrect, normalizeText } from "./scoring";
+import {
+  allocateScores,
+  clampRubricDetails,
+  gradeSubmission,
+  isAnswerCorrect,
+  normalizeText,
+  rebalanceRubric,
+} from "./scoring";
 
 const base: Question = {
   id: "q1",
@@ -63,5 +70,32 @@ describe("gradeSubmission", () => {
     const result = gradeSubmission([base], {});
     assert.equal(result.score, 0);
     assert.deepEqual(result.results[0].studentAnswer, []);
+  });
+});
+
+describe("rubric helpers", () => {
+  it("rebalances rubric items proportionally to match target score exactly", () => {
+    const rubric = [
+      { point: "概念定义准确", score: 4 },
+      { point: "分析形成原因", score: 4 },
+      { point: "给出缓解方案", score: 2 },
+    ];
+    const balanced = rebalanceRubric(rubric, 17);
+    assert.equal(balanced.reduce((sum, item) => sum + item.score, 0), 17);
+    assert.equal(balanced.every((item) => item.score >= 1), true);
+  });
+
+  it("clamps rubric detail scores so AI grader cannot exceed max score", () => {
+    const rubric = [
+      { point: "点1", score: 8 },
+      { point: "点2", score: 8 },
+    ];
+    const { rubricDetails, earnedScore } = clampRubricDetails(rubric, [
+      { earnedScore: 99, comment: "越界测试" },
+      { earnedScore: -5, comment: "负分测试" },
+    ]);
+    assert.equal(rubricDetails[0].earnedScore, 8);
+    assert.equal(rubricDetails[1].earnedScore, 0);
+    assert.equal(earnedScore, 8);
   });
 });

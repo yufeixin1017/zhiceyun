@@ -14,27 +14,30 @@ function question(id: string, knowledgePoint: string, type: QuestionType): Quest
     answer: type === "multiple_choice" ? ["A", "B"] : type === "true_false" ? ["true"] : ["A"],
     explanation: "解析",
     score: 1,
+    ...(type === "short_answer" ? { rubric: [{ point: "采分点 A", score: 1 }] } : {}),
   };
 }
 
 describe("question organization", () => {
-  it("groups scattered knowledge points and applies the required type order", () => {
+  it("groups scattered knowledge points and applies the required type order including short answer", () => {
     const input = [
       question("single-1", "过拟合", "single_choice"),
+      question("short-1", "过拟合", "short_answer"),
       question("single-2", "正则化", "single_choice"),
       question("fill-1", "过拟合", "fill_blank"),
       question("multiple-1", "过拟合", "multiple_choice"),
       question("judge-1", "过拟合", "true_false"),
-      question("multiple-2", "正则化", "multiple_choice"),
     ];
     const originalIds = input.map((item) => item.id);
     const result = organizeQuestions(input);
 
     assert.deepEqual(result.map((item) => item.id), [
-      "single-1", "multiple-1", "judge-1", "fill-1", "single-2", "multiple-2",
+      "single-1", "multiple-1", "judge-1", "fill-1", "short-1", "single-2",
     ]);
     assert.deepEqual(result.map((item) => item.score), [17, 17, 17, 17, 16, 16]);
     assert.equal(result.reduce((sum, item) => sum + item.score, 0), 100);
+    const shortQ = result.find((item) => item.id === "short-1")!;
+    assert.equal(shortQ.rubric?.reduce((sum, r) => sum + r.score, 0), shortQ.score);
     assert.deepEqual(input.map((item) => item.id), originalIds, "不能修改模型原始返回数组");
   });
 

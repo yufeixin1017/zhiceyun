@@ -38,6 +38,10 @@ export function getQuizAnalytics(quiz: Quiz, submissions: Submission[]) {
 
   const questionStats = quiz.questions.map((question) => {
     const earnedScores = submissions.map((submission) => {
+      const detail = submission.answerDetails?.[question.id];
+      if (detail) {
+        return { correct: detail.isCorrect, earned: detail.earnedScore };
+      }
       const correct = isAnswerCorrect(question, submission.answers[question.id] ?? []);
       return { correct, earned: correct ? question.score : 0 };
     });

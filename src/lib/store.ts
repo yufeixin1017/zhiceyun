@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import type { Quiz, Submission } from "./domain";
-import { quizSchema, submissionSchema } from "./domain";
+import type { AnswerDetail, ClassDiagnosis, Quiz, Submission } from "./domain";
+import { classDiagnosisSchema, quizSchema, submissionSchema } from "./domain";
 import { getDb } from "./db";
 import { answers, questions, quizzes, submissions } from "./db/schema";
 import { isAnswerCorrect } from "./scoring";
@@ -23,6 +23,8 @@ function mapQuiz(row: QuizRow, questionRows: QuestionRow[]): Quiz {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     publishedAt: row.publishedAt?.toISOString(),
+    aiDiagnosis: row.aiDiagnosis ?? undefined,
+    generationTrace: row.generationTrace ?? undefined,
     questions: questionRows.map((question) => ({
       id: question.id,
       type: question.type,
@@ -32,6 +34,9 @@ function mapQuiz(row: QuizRow, questionRows: QuestionRow[]): Quiz {
       explanation: question.explanation,
       knowledgePoint: question.knowledgePoint,
       score: question.score,
+      rubric: question.rubric ?? undefined,
+      bloomLevel: question.bloomLevel ?? undefined,
+      criticNote: question.criticNote ?? undefined,
     })),
   });
 }
@@ -50,6 +55,8 @@ function quizInsertValues(quiz: Quiz, teacherId: string): typeof quizzes.$inferI
     createdAt: new Date(quiz.createdAt),
     updatedAt: new Date(quiz.updatedAt),
     publishedAt: quiz.publishedAt ? new Date(quiz.publishedAt) : null,
+    aiDiagnosis: quiz.aiDiagnosis ?? null,
+    generationTrace: quiz.generationTrace ?? null,
   };
 }
 
@@ -64,6 +71,9 @@ function questionInsertValues(quizId: string, quizQuestions: Quiz["questions"]):
     answer: question.answer,
     explanation: question.explanation,
     knowledgePoint: question.knowledgePoint,
+    rubric: question.rubric ?? null,
+    bloomLevel: question.bloomLevel ?? null,
+    criticNote: question.criticNote ?? null,
     score: question.score,
   }));
 }
@@ -139,6 +149,8 @@ export async function updateQuiz(id: string, update: Partial<Quiz>, teacherId = 
       status: updated.status,
       updatedAt: new Date(updated.updatedAt),
       publishedAt: updated.publishedAt ? new Date(updated.publishedAt) : null,
+      aiDiagnosis: updated.aiDiagnosis ?? null,
+      generationTrace: updated.generationTrace ?? null,
     }).where(and(eq(quizzes.id, id), eq(quizzes.teacherId, teacherId)));
 
     if (update.questions) {
@@ -149,22 +161,48 @@ export async function updateQuiz(id: string, update: Partial<Quiz>, teacherId = 
   });
 }
 
+export async function updateQuizDiagnosis(
+  quizId: string,
+  teacherId: string,
+  diagnosis: ClassDiagnosis,
+): Promise<ClassDiagnosis | null> {
+  const valid = classDiagnosisSchema.parse(diagnosis);
+  const [existing] = await getDb().select({ id: quizzes.id }).from(quizzes)
+    .where(and(eq(quizzes.id, quizId), eq(quizzes.teacherId, teacherId)))
+    .limit(1);
+  if (!existing) return null;
+  await getDb().update(quizzes)
+    .set({ aiDiagnosis: valid, updatedAt: new Date() })
+    .where(and(eq(quizzes.id, quizId), eq(quizzes.teacherId, teacherId)));
+  return valid;
+}
+
 async function attachAnswers(rows: SubmissionRow[]): Promise<Submission[]> {
   if (rows.length === 0) return [];
   const answerRows = await getDb().select().from(answers)
     .where(inArray(answers.submissionId, rows.map((submission) => submission.id)));
   return rows.map((submission) => {
-    const answerMap = Object.fromEntries(
-      answerRows
-        .filter((answer) => answer.submissionId === submission.id)
-        .map((answer) => [answer.questionId, answer.answer]),
-    );
+    const matched = answerRows.filter((answer) => answer.submissionId === submission.id);
+    const answerMap = Object.fromEntries(matched.map((answer) => [answer.questionId, answer.answer]));
+    const detailMap: Record<string, AnswerDetail> = {};
+    for (const row of matched) {
+      detailMap[row.questionId] = {
+        earnedScore: row.earnedScore,
+        isCorrect: row.isCorrect,
+        ...(row.aiFeedback ? { aiFeedback: row.aiFeedback } : {}),
+        ...(row.rubricDetails ? { rubricDetails: row.rubricDetails } : {}),
+        ...(row.confidence ? { confidence: row.confidence } : {}),
+        ...(row.teacherReviewed ? { teacherReviewed: true } : {}),
+        ...(row.teacherComment ? { teacherComment: row.teacherComment } : {}),
+      };
+    }
     return submissionSchema.parse({
       id: submission.id,
       quizId: submission.quizId,
       studentName: submission.studentName,
       studentNo: submission.studentNo ?? undefined,
       answers: answerMap,
+      answerDetails: Object.keys(detailMap).length ? detailMap : undefined,
       score: submission.score,
       correctCount: submission.correctCount,
       totalScore: submission.totalScore,
@@ -223,13 +261,20 @@ export async function createSubmission(
 
       await transaction.insert(answers).values(quiz.questions.map((question) => {
         const answer = submission.answers[question.id] ?? [];
-        const isCorrect = isAnswerCorrect(question, answer);
+        const precomputed = submission.answerDetails?.[question.id];
+        const isCorrect = precomputed ? precomputed.isCorrect : isAnswerCorrect(question, answer);
+        const earnedScore = precomputed ? precomputed.earnedScore : (isCorrect ? question.score : 0);
         return {
           submissionId: submission.id,
           questionId: question.id,
           answer,
-          earnedScore: isCorrect ? question.score : 0,
+          earnedScore,
           isCorrect,
+          aiFeedback: precomputed?.aiFeedback ?? null,
+          rubricDetails: precomputed?.rubricDetails ?? null,
+          confidence: precomputed?.confidence ?? null,
+          teacherReviewed: precomputed?.teacherReviewed ?? false,
+          teacherComment: precomputed?.teacherComment ?? null,
         };
       }));
     });
@@ -244,4 +289,73 @@ export async function createSubmission(
     throw error;
   }
   return submission;
+}
+
+/**
+ * 教师人工复核并调整某道题得分：事务内更新 answers 行，并重算 submission 总分与正确题数。
+ */
+export async function reviewSubmissionAnswer(params: {
+  quizId: string;
+  submissionId: string;
+  teacherId: string;
+  questionId: string;
+  earnedScore: number;
+  teacherComment?: string;
+}): Promise<{ submission: Submission; detail: AnswerDetail } | null> {
+  const { quizId, submissionId, teacherId, questionId, earnedScore, teacherComment } = params;
+
+  const updated = await getDb().transaction(async (transaction) => {
+    const [quizRow] = await transaction.select().from(quizzes)
+      .where(and(eq(quizzes.id, quizId), eq(quizzes.teacherId, teacherId)))
+      .limit(1);
+    if (!quizRow) return null;
+
+    const [questionRow] = await transaction.select().from(questions)
+      .where(and(eq(questions.id, questionId), eq(questions.quizId, quizId)))
+      .limit(1);
+    if (!questionRow) return null;
+
+    const [submissionRow] = await transaction.select().from(submissions)
+      .where(and(eq(submissions.id, submissionId), eq(submissions.quizId, quizId)))
+      .limit(1);
+    if (!submissionRow) return null;
+
+    const boundedScore = Math.max(0, Math.min(questionRow.score, Math.round(earnedScore)));
+    const isCorrect = boundedScore >= Math.ceil(questionRow.score * 0.6);
+    const comment = teacherComment?.trim() ? teacherComment.trim().slice(0, 1000) : null;
+
+    await transaction.update(answers)
+      .set({
+        earnedScore: boundedScore,
+        isCorrect,
+        teacherReviewed: true,
+        teacherComment: comment,
+      })
+      .where(and(
+        eq(answers.submissionId, submissionId),
+        eq(answers.questionId, questionId),
+      ));
+
+    const allAnswerRows = await transaction.select().from(answers)
+      .where(eq(answers.submissionId, submissionId));
+    const totalEarned = allAnswerRows.reduce((sum, row) => sum + row.earnedScore, 0);
+    const correctCount = allAnswerRows.filter((row) => row.isCorrect).length;
+
+    await transaction.update(submissions)
+      .set({ score: totalEarned, correctCount })
+      .where(eq(submissions.id, submissionId));
+
+    return { boundedScore, isCorrect, comment };
+  });
+
+  if (!updated) return null;
+  const submission = await getSubmission(quizId, submissionId);
+  if (!submission) return null;
+  const detail = submission.answerDetails?.[questionId] ?? {
+    earnedScore: updated.boundedScore,
+    isCorrect: updated.isCorrect,
+    teacherReviewed: true,
+    ...(updated.comment ? { teacherComment: updated.comment } : {}),
+  };
+  return { submission, detail };
 }

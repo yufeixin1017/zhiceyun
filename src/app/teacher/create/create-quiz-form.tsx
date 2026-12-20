@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, CheckSquare2, CircleDot, FileInput, Info, ListChecks, Sparkles, WandSparkles } from "lucide-react";
+import { BookOpen, CheckSquare2, CircleDot, FileInput, Info, ListChecks, MessageSquareText, Sparkles, WandSparkles } from "lucide-react";
 import { EMPTY_GENERATION_REQUEST } from "@/lib/quiz-form-defaults";
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS } from "@/lib/domain";
 import type { GenerateQuizRequest, QuestionType, Quiz } from "@/lib/domain";
@@ -12,6 +12,7 @@ const TYPE_ICONS: Record<QuestionType, React.ReactNode> = {
   multiple_choice: <CheckSquare2 size={20} />,
   true_false: <ListChecks size={20} />,
   fill_blank: <FileInput size={20} />,
+  short_answer: <MessageSquareText size={20} />,
 };
 
 export function CreateQuizForm() {

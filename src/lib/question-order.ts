@@ -1,11 +1,12 @@
 import type { Question, QuestionType } from "./domain";
-import { allocateScores } from "./scoring";
+import { allocateScores, rebalanceRubric } from "./scoring";
 
 const TYPE_ORDER: Record<QuestionType, number> = {
   single_choice: 0,
   multiple_choice: 1,
   true_false: 2,
   fill_blank: 3,
+  short_answer: 4,
 };
 
 function knowledgePointKey(value: string): string {
@@ -14,8 +15,8 @@ function knowledgePointKey(value: string): string {
 
 /**
  * Keep knowledge-point groups in their first-appearance order, then order
- * questions inside each group by single → multiple → true/false → fill blank.
- * The input array is never mutated. Scores are reassigned after sorting.
+ * questions inside each group by single → multiple → true/false → fill blank → short answer.
+ * The input array is never mutated. Scores and rubrics are reassigned after sorting.
  */
 export function organizeQuestions(questions: Question[]): Question[] {
   if (questions.length === 0) return [];
@@ -37,5 +38,12 @@ export function organizeQuestions(questions: Question[]): Question[] {
     });
 
   const scores = allocateScores(sorted.length);
-  return sorted.map(({ question }, index) => ({ ...question, score: scores[index] }));
+  return sorted.map(({ question }, index) => {
+    const targetScore = scores[index];
+    return {
+      ...question,
+      score: targetScore,
+      ...(question.rubric?.length ? { rubric: rebalanceRubric(question.rubric, targetScore) } : {}),
+    };
+  });
 }

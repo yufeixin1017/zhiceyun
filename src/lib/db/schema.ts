@@ -12,7 +12,17 @@ import {
   varchar,
 } from "drizzle-orm/mysql-core";
 import { sql } from "drizzle-orm";
-import type { Question, QuestionType, Quiz } from "../domain";
+import type {
+  BloomLevel,
+  ClassDiagnosis,
+  ConfidenceLevel,
+  GenerationTrace,
+  Question,
+  QuestionType,
+  Quiz,
+  RubricDetail,
+  RubricItem,
+} from "../domain";
 
 export const teachers = mysqlTable("teachers", {
   id: char("id", { length: 36 }).primaryKey(),
@@ -52,6 +62,8 @@ export const quizzes = mysqlTable("quizzes", {
   createdAt: datetime("created_at", { mode: "date", fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
   updatedAt: datetime("updated_at", { mode: "date", fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
   publishedAt: datetime("published_at", { mode: "date", fsp: 3 }),
+  aiDiagnosis: json("ai_diagnosis").$type<ClassDiagnosis | null>(),
+  generationTrace: json("generation_trace").$type<GenerationTrace | null>(),
 }, (table) => [
   index("idx_quizzes_teacher_updated").on(table.teacherId, table.updatedAt),
   index("idx_quizzes_status").on(table.status),
@@ -69,6 +81,9 @@ export const questions = mysqlTable("questions", {
   answer: json("answer").$type<string[]>().notNull(),
   explanation: text("explanation").notNull(),
   knowledgePoint: varchar("knowledge_point", { length: 200 }).notNull(),
+  rubric: json("rubric").$type<RubricItem[] | null>(),
+  bloomLevel: varchar("bloom_level", { length: 20 }).$type<BloomLevel | null>(),
+  criticNote: text("critic_note"),
   score: smallint("score", { unsigned: true }).notNull(),
 }, (table) => [
   uniqueIndex("uk_questions_quiz_order").on(table.quizId, table.sortOrder),
@@ -102,6 +117,11 @@ export const answers = mysqlTable("answers", {
   answer: json("answer").$type<string[]>().notNull(),
   earnedScore: smallint("earned_score", { unsigned: true }).notNull(),
   isCorrect: boolean("is_correct").notNull(),
+  aiFeedback: text("ai_feedback"),
+  rubricDetails: json("rubric_details").$type<RubricDetail[] | null>(),
+  confidence: varchar("confidence", { length: 20 }).$type<ConfidenceLevel | null>(),
+  teacherReviewed: boolean("teacher_reviewed").notNull().default(false),
+  teacherComment: text("teacher_comment"),
 }, (table) => [
   uniqueIndex("uk_answers_submission_question").on(table.submissionId, table.questionId),
   index("idx_answers_question").on(table.questionId),

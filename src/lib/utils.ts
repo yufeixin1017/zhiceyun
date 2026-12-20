@@ -29,6 +29,7 @@ export function formatDateTime(date: string): string {
 export function getAnswerLabel(type: QuestionType, answer: string[]): string {
   if (type === "true_false") return answer[0] === "true" ? "正确" : "错误";
   if (type === "fill_blank") return answer.join(" / ");
+  if (type === "short_answer") return answer.join("\n");
   return answer.join("、");
 }
 
