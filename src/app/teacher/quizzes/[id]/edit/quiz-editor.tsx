@@ -2,10 +2,28 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, CirclePlus, Plus, Save, Send, Trash2, X } from "lucide-react";
-import { QUESTION_TYPE_LABELS } from "@/lib/domain";
+import {
+  Check,
+  ChevronDown,
+  CirclePlus,
+  Eye,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Save,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from "lucide-react";
+import { BLOOM_LEVEL_LABELS, QUESTION_TYPE_LABELS } from "@/lib/domain";
 import type { Question, QuestionType, Quiz } from "@/lib/domain";
-import { allocateScores } from "@/lib/scoring";
+import type { QuestionAssistAction } from "@/lib/ai-agent";
+import { allocateScores, rebalanceRubric } from "@/lib/scoring";
+import { RichText } from "@/components/rich-text";
 
 function newQuestion(): Question {
   return {
@@ -18,6 +36,7 @@ function newQuestion(): Question {
     answer: ["A"],
     explanation: "暂无解析",
     knowledgePoint: "课堂重点",
+    bloomLevel: "understand",
     score: 0,
   };
 }
@@ -27,33 +46,88 @@ export function QuizEditor({ initialQuiz }: { initialQuiz: Quiz }) {
   const [quiz, setQuiz] = useState(initialQuiz);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [assistingId, setAssistingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const totalScore = useMemo(() => quiz.questions.reduce((sum, question) => sum + question.score, 0), [quiz.questions]);
 
   function updateQuestion(id: string, update: Partial<Question>) {
-    setQuiz((current) => ({ ...current, questions: current.questions.map((question) => question.id === id ? { ...question, ...update } : question) }));
+    setQuiz((current) => ({
+      ...current,
+      questions: current.questions.map((question) => (question.id === id ? { ...question, ...update } : question)),
+    }));
   }
 
   function changeType(question: Question, type: QuestionType) {
-    if (type === "true_false") updateQuestion(question.id, { type, options: [], answer: ["true"] });
-    else if (type === "fill_blank") updateQuestion(question.id, { type, options: [], answer: [""] });
-    else if (["single_choice", "multiple_choice"].includes(question.type)) updateQuestion(question.id, { type, answer: type === "single_choice" ? [question.answer[0] ?? "A"] : question.answer.length >= 2 ? question.answer : ["A", "B"] });
-    else updateQuestion(question.id, { type, options: [{ id: "A", text: "" }, { id: "B", text: "" }, { id: "C", text: "" }, { id: "D", text: "" }], answer: type === "single_choice" ? ["A"] : ["A", "B"] });
+    if (type === "true_false") updateQuestion(question.id, { type, options: [], answer: ["true"], rubric: undefined });
+    else if (type === "fill_blank") updateQuestion(question.id, { type, options: [], answer: [""], rubric: undefined });
+    else if (type === "short_answer") {
+      updateQuestion(question.id, {
+        type,
+        options: [],
+        answer: [question.answer[0] || "请填写参考答案要点"],
+        rubric: rebalanceRubric([
+          { point: "准确陈述核心概念或原理", score: 6 },
+          { point: "结合场景分析或给出合理结论", score: 4 },
+        ], Math.max(2, question.score || 10)),
+      });
+    } else if (["single_choice", "multiple_choice"].includes(question.type)) {
+      updateQuestion(question.id, {
+        type,
+        rubric: undefined,
+        answer: type === "single_choice" ? [question.answer[0] ?? "A"] : question.answer.length >= 2 ? question.answer : ["A", "B"],
+      });
+    } else {
+      updateQuestion(question.id, {
+        type,
+        rubric: undefined,
+        options: [{ id: "A", text: "" }, { id: "B", text: "" }, { id: "C", text: "" }, { id: "D", text: "" }],
+        answer: type === "single_choice" ? ["A"] : ["A", "B"],
+      });
+    }
+  }
+
+  function applyScores(questions: Question[]) {
+    const scores = allocateScores(questions.length);
+    return questions.map((question, index) => {
+      const targetScore = scores[index];
+      return {
+        ...question,
+        score: targetScore,
+        ...(question.rubric?.length ? { rubric: rebalanceRubric(question.rubric, targetScore) } : {}),
+      };
+    });
   }
 
   function addQuestion() {
     if (quiz.questions.length >= 10) { setError("随堂测验最多设置 10 道题"); return; }
-    const questions = [...quiz.questions, newQuestion()];
-    const scores = allocateScores(questions.length);
-    setQuiz({ ...quiz, questions: questions.map((question, index) => ({ ...question, score: scores[index] })) });
+    setQuiz({ ...quiz, questions: applyScores([...quiz.questions, newQuestion()]) });
   }
 
   function removeQuestion(id: string) {
     if (quiz.questions.length <= 1) { setError("一份测验至少保留一道题"); return; }
-    const questions = quiz.questions.filter((question) => question.id !== id);
-    const scores = allocateScores(questions.length);
-    setQuiz({ ...quiz, questions: questions.map((question, index) => ({ ...question, score: scores[index] })) });
+    setQuiz({ ...quiz, questions: applyScores(quiz.questions.filter((question) => question.id !== id)) });
+  }
+
+  async function runAiAssist(question: Question, action: QuestionAssistAction) {
+    setError("");
+    setMessage("");
+    setAssistingId(question.id);
+    try {
+      const response = await fetch(`/api/quizzes/${quiz.id}/questions/ai-assist`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, question }),
+      });
+      const data = (await response.json()) as { question?: Question; message?: string };
+      if (!response.ok || !data.question) throw new Error(data.message || "AI 协同失败");
+      updateQuestion(question.id, data.question);
+      setMessage(`已对题目完成 AI 协同更新：${data.question.criticNote || "请审核后保存"}`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "AI 协同失败");
+    } finally {
+      setAssistingId(null);
+    }
   }
 
   async function save(): Promise<boolean> {
@@ -86,29 +160,86 @@ export function QuizEditor({ initialQuiz }: { initialQuiz: Quiz }) {
     }
   }
 
+  const trace = quiz.generationTrace;
+
   return (
     <div>
       {error && <div className="error-box" role="alert">{error}</div>}
       {message && <div className="success-box" role="status">{message}</div>}
+
+      {trace && (
+        <section className="card trace-banner">
+          <div className="trace-banner-head">
+            <span className="badge badge-ai"><ShieldCheck size={13} />AI 协同出题追踪</span>
+            <span className="soft" style={{ fontSize: 12 }}>
+              模型：{trace.model} · 耗时 {(trace.durationMs / 1000).toFixed(1)}s · Critic 修订 {trace.criticRevisions.length} 处
+            </span>
+          </div>
+          <p className="trace-summary">{trace.criticSummary}</p>
+          <div className="agent-chip-row">
+            {Object.entries(trace.bloomDistribution).map(([level, count]) => (
+              <span className="badge badge-type" key={level}>
+                {BLOOM_LEVEL_LABELS[level as keyof typeof BLOOM_LEVEL_LABELS] ?? level}：{count} 题
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="card editor-toolbar">
-        <div className="editor-toolbar-info"><strong>{quiz.questions.length} 道题 · 总分 {totalScore} 分</strong><br /><span>AI 生成 · 发布后题目不可修改</span></div>
-        <div className="editor-toolbar-actions"><button className="btn btn-secondary" onClick={save} disabled={saving || publishing}>{saving ? <span className="loading-spinner" /> : <Save size={16} />}保存草稿</button><button className="btn btn-primary" onClick={publish} disabled={saving || publishing || totalScore !== 100}>{publishing ? <span className="loading-spinner" /> : <Send size={16} />}确认并发布</button></div>
+        <div className="editor-toolbar-info"><strong>{quiz.questions.length} 道题 · 总分 {totalScore} 分</strong><br /><span>支持单题 AI 协同改写与公式/代码预览 · 发布后题目锁定</span></div>
+        <div className="editor-toolbar-actions">
+          <button className="btn btn-secondary" onClick={save} disabled={saving || publishing}>{saving ? <Loader2 size={16} className="spin" /> : <Save size={16} />}保存草稿</button>
+          <button className="btn btn-primary" onClick={publish} disabled={saving || publishing || totalScore !== 100}>{publishing ? <Loader2 size={16} className="spin" /> : <Send size={16} />}确认并发布</button>
+        </div>
       </div>
+
       <section className="card editor-meta">
-        <div className="editor-meta-grid"><div className="field" style={{ margin: 0 }}><label htmlFor="quiz-title">测验标题</label><input id="quiz-title" className="input" value={quiz.title} onChange={(event) => setQuiz({ ...quiz, title: event.target.value })} maxLength={120} /></div><div className="field" style={{ margin: 0 }}><label htmlFor="quiz-duration">答题限时（分钟）</label><input id="quiz-duration" className="input" type="number" min={1} max={120} value={quiz.durationMinutes} onChange={(event) => setQuiz({ ...quiz, durationMinutes: Number(event.target.value) })} /></div></div>
+        <div className="editor-meta-grid">
+          <div className="field" style={{ margin: 0 }}><label htmlFor="quiz-title">测验标题</label><input id="quiz-title" className="input" value={quiz.title} onChange={(event) => setQuiz({ ...quiz, title: event.target.value })} maxLength={120} /></div>
+          <div className="field" style={{ margin: 0 }}><label htmlFor="quiz-duration">答题限时（分钟）</label><input id="quiz-duration" className="input" type="number" min={1} max={120} value={quiz.durationMinutes} onChange={(event) => setQuiz({ ...quiz, durationMinutes: Number(event.target.value) })} /></div>
+        </div>
       </section>
+
       <section aria-label="题目编辑列表">
         {quiz.questions.map((question, index) => (
-          <QuestionEditor key={question.id} question={question} index={index} onChange={(update) => updateQuestion(question.id, update)} onTypeChange={(type) => changeType(question, type)} onRemove={() => removeQuestion(question.id)} />
+          <QuestionEditor
+            key={question.id}
+            question={question}
+            index={index}
+            assisting={assistingId === question.id}
+            onAssist={(action) => void runAiAssist(question, action)}
+            onChange={(update) => updateQuestion(question.id, update)}
+            onTypeChange={(type) => changeType(question, type)}
+            onRemove={() => removeQuestion(question.id)}
+          />
         ))}
       </section>
-      <button className="add-question" type="button" onClick={addQuestion}><CirclePlus size={17} style={{ verticalAlign: "middle", marginRight: 7 }} />添加一道题（自动重新分配分值）</button>
+      <button className="add-question" type="button" onClick={addQuestion}><CirclePlus size={17} style={{ verticalAlign: "middle", marginRight: 7 }} />添加一道题（自动重新分配分值与采分点）</button>
     </div>
   );
 }
 
-function QuestionEditor({ question, index, onChange, onTypeChange, onRemove }: { question: Question; index: number; onChange: (update: Partial<Question>) => void; onTypeChange: (type: QuestionType) => void; onRemove: () => void }) {
+function QuestionEditor({
+  question,
+  index,
+  assisting,
+  onAssist,
+  onChange,
+  onTypeChange,
+  onRemove,
+}: {
+  question: Question;
+  index: number;
+  assisting: boolean;
+  onAssist: (action: QuestionAssistAction) => void;
+  onChange: (update: Partial<Question>) => void;
+  onTypeChange: (type: QuestionType) => void;
+  onRemove: () => void;
+}) {
+  const [preview, setPreview] = useState(false);
   const isChoice = question.type === "single_choice" || question.type === "multiple_choice";
+  const rubricSum = (question.rubric ?? []).reduce((sum, item) => sum + item.score, 0);
 
   function updateOption(optionId: string, text: string) {
     onChange({ options: question.options.map((option) => option.id === optionId ? { ...option, text } : option) });
@@ -132,18 +263,195 @@ function QuestionEditor({ question, index, onChange, onTypeChange, onRemove }: {
     onChange({ options: question.options.filter((option) => option.id !== optionId), answer: question.answer.filter((id) => id !== optionId) });
   }
 
+  function updateRubricItem(idx: number, patch: { point?: string; score?: number }) {
+    const next = (question.rubric ?? []).map((item, i) => i === idx ? { ...item, ...patch } : item);
+    onChange({ rubric: next });
+  }
+
   return (
     <article className="card question-editor">
-      <div className="question-editor-head"><span className="question-number">{index + 1}</span><span className="badge badge-type">{QUESTION_TYPE_LABELS[question.type]}</span><select className="select" aria-label="修改题型" value={question.type} onChange={(event) => onTypeChange(event.target.value as QuestionType)}>{Object.entries(QUESTION_TYPE_LABELS).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select><ChevronDown size={14} style={{ marginLeft: -27, marginRight: 8, pointerEvents: "none", color: "#929bb0" }} /><input className="input score-input" aria-label="题目分值" type="number" min={1} max={100} value={question.score} onChange={(event) => onChange({ score: Number(event.target.value) })} /><span className="soft" style={{ fontSize: 12 }}>分</span><button className="icon-btn" type="button" aria-label={`删除第 ${index + 1} 题`} onClick={onRemove}><Trash2 size={16} /></button></div>
+      <div className="question-editor-head">
+        <span className="question-number">{index + 1}</span>
+        <span className="badge badge-type">{QUESTION_TYPE_LABELS[question.type]}</span>
+        {question.bloomLevel && <span className="badge badge-ai">{BLOOM_LEVEL_LABELS[question.bloomLevel]}</span>}
+        <select className="select" aria-label="修改题型" value={question.type} onChange={(event) => onTypeChange(event.target.value as QuestionType)}>
+          {Object.entries(QUESTION_TYPE_LABELS).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+        </select>
+        <ChevronDown size={14} style={{ marginLeft: -27, marginRight: 8, pointerEvents: "none", color: "#929bb0" }} />
+        <input
+          className="input score-input"
+          aria-label="题目分值"
+          type="number"
+          min={1}
+          max={100}
+          value={question.score}
+          onChange={(event) => {
+            const nextScore = Number(event.target.value);
+            onChange({
+              score: nextScore,
+              ...(question.rubric?.length && nextScore > 0 ? { rubric: rebalanceRubric(question.rubric, nextScore) } : {}),
+            });
+          }}
+        />
+        <span className="soft" style={{ fontSize: 12 }}>分</span>
+        <button className="icon-btn" type="button" aria-label={`删除第 ${index + 1} 题`} onClick={onRemove}><Trash2 size={16} /></button>
+      </div>
+
+      <div className="ai-assist-bar">
+        <div className="ai-assist-actions">
+          <button type="button" className="btn btn-ghost btn-sm" disabled={assisting} onClick={() => onAssist("regenerate")}>
+            {assisting ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />}AI 换一题
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={assisting} onClick={() => onAssist("harder")}>
+            <TrendingUp size={13} />提高难度
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={assisting} onClick={() => onAssist("easier")}>
+            <TrendingDown size={13} />降低难度
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={assisting} onClick={() => onAssist("polish")}>
+            <Sparkles size={13} />质检润色
+          </button>
+        </div>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreview((v) => !v)}>
+          <Eye size={13} />{preview ? "返回编辑" : "预览公式/代码"}
+        </button>
+      </div>
+
+      {question.criticNote && (
+        <div className="critic-note-chip">
+          <ShieldCheck size={13} />
+          <span>{question.criticNote}</span>
+        </div>
+      )}
+
       <div className="question-editor-body">
-        <div className="field"><label htmlFor={`stem-${question.id}`}>题干</label><textarea id={`stem-${question.id}`} className="textarea" style={{ minHeight: 82 }} value={question.stem} onChange={(event) => onChange({ stem: event.target.value })} placeholder="输入题目内容" /></div>
-        {isChoice && <div className="field"><div className="field-label">选项与正确答案<small>{question.type === "single_choice" ? "选择一个正确答案" : "选择至少两个正确答案，全对得分"}</small></div>
-          {question.options.map((option) => <div className="option-edit-row" key={option.id}><input type={question.type === "single_choice" ? "radio" : "checkbox"} checked={question.answer.includes(option.id)} onChange={() => toggleAnswer(option.id)} aria-label={`将选项 ${option.id} 设为答案`} /><span className="option-id">{option.id}</span><input className="input" value={option.text} onChange={(event) => updateOption(option.id, event.target.value)} placeholder={`选项 ${option.id}`} /><button className="icon-btn" type="button" onClick={() => removeOption(option.id)} disabled={question.options.length <= 2} aria-label={`删除选项 ${option.id}`}><X size={15} /></button></div>)}
-          <button className="btn btn-ghost btn-sm" type="button" onClick={addOption} disabled={question.options.length >= 6}><Plus size={14} />添加选项</button>
-        </div>}
-        {question.type === "true_false" && <div className="field"><div className="field-label">正确答案</div><div className="segmented"><button type="button" className={question.answer[0] === "true" ? "active" : ""} onClick={() => onChange({ answer: ["true"] })}><Check size={13} style={{ verticalAlign: "middle", marginRight: 4 }} />正确</button><button type="button" className={question.answer[0] === "false" ? "active" : ""} onClick={() => onChange({ answer: ["false"] })}><X size={13} style={{ verticalAlign: "middle", marginRight: 4 }} />错误</button></div></div>}
-        {question.type === "fill_blank" && <div className="field"><div className="field-label">标准答案与可接受答案<small>忽略大小写、全半角和首尾空格</small></div>{question.answer.map((answer, answerIndex) => <div className="answer-edit" key={answerIndex}><input className="input" value={answer} onChange={(event) => onChange({ answer: question.answer.map((item, currentIndex) => currentIndex === answerIndex ? event.target.value : item) })} placeholder={answerIndex === 0 ? "标准答案" : "可接受的等价答案"} /><button className="icon-btn" type="button" aria-label="删除此答案" disabled={question.answer.length <= 1} onClick={() => onChange({ answer: question.answer.filter((_, currentIndex) => currentIndex !== answerIndex) })}><X size={15} /></button></div>)}<button className="btn btn-ghost btn-sm" type="button" onClick={() => onChange({ answer: [...question.answer, ""] })}><Plus size={14} />添加等价答案</button></div>}
-        <div className="question-detail-grid"><div className="field" style={{ margin: 0 }}><label htmlFor={`kp-${question.id}`}>知识点</label><input id={`kp-${question.id}`} className="input" value={question.knowledgePoint} onChange={(event) => onChange({ knowledgePoint: event.target.value })} /></div><div className="field" style={{ margin: 0 }}><label htmlFor={`explanation-${question.id}`}>答案解析</label><textarea id={`explanation-${question.id}`} className="textarea" style={{ minHeight: 43, height: 43 }} value={question.explanation} onChange={(event) => onChange({ explanation: event.target.value })} /></div></div>
+        {preview ? (
+          <div className="preview-box">
+            <div className="soft" style={{ fontSize: 11, marginBottom: 6 }}>学生端富文本渲染预览</div>
+            <RichText text={question.stem} />
+            {isChoice && (
+              <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
+                {question.options.map((opt) => (
+                  <div className={`preview-option ${question.answer.includes(opt.id) ? "active" : ""}`} key={opt.id} style={{ margin: 0 }}>
+                    <span>{opt.id}</span>
+                    <RichText text={opt.text} inline />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="field">
+            <label htmlFor={`stem-${question.id}`}>题干<small>支持 LaTeX 公式 `$...$` 与代码块</small></label>
+            <textarea id={`stem-${question.id}`} className="textarea" style={{ minHeight: 82 }} value={question.stem} onChange={(event) => onChange({ stem: event.target.value })} placeholder="输入题目内容" />
+          </div>
+        )}
+
+        {isChoice && !preview && (
+          <div className="field">
+            <div className="field-label">选项与正确答案<small>{question.type === "single_choice" ? "选择一个正确答案" : "选择至少两个正确答案，全对得分"}</small></div>
+            {question.options.map((option) => (
+              <div className="option-edit-row" key={option.id}>
+                <input type={question.type === "single_choice" ? "radio" : "checkbox"} checked={question.answer.includes(option.id)} onChange={() => toggleAnswer(option.id)} aria-label={`将选项 ${option.id} 设为答案`} />
+                <span className="option-id">{option.id}</span>
+                <input className="input" value={option.text} onChange={(event) => updateOption(option.id, event.target.value)} placeholder={`选项 ${option.id}`} />
+                <button className="icon-btn" type="button" onClick={() => removeOption(option.id)} disabled={question.options.length <= 2} aria-label={`删除选项 ${option.id}`}><X size={15} /></button>
+              </div>
+            ))}
+            <button className="btn btn-ghost btn-sm" type="button" onClick={addOption} disabled={question.options.length >= 6}><Plus size={14} />添加选项</button>
+          </div>
+        )}
+
+        {question.type === "true_false" && (
+          <div className="field">
+            <div className="field-label">正确答案</div>
+            <div className="segmented">
+              <button type="button" className={question.answer[0] === "true" ? "active" : ""} onClick={() => onChange({ answer: ["true"] })}><Check size={13} style={{ verticalAlign: "middle", marginRight: 4 }} />正确</button>
+              <button type="button" className={question.answer[0] === "false" ? "active" : ""} onClick={() => onChange({ answer: ["false"] })}><X size={13} style={{ verticalAlign: "middle", marginRight: 4 }} />错误</button>
+            </div>
+          </div>
+        )}
+
+        {question.type === "fill_blank" && (
+          <div className="field">
+            <div className="field-label">标准答案与可接受答案<small>忽略大小写、全半角和首尾空格</small></div>
+            {question.answer.map((answer, answerIndex) => (
+              <div className="answer-edit" key={answerIndex}>
+                <input className="input" value={answer} onChange={(event) => onChange({ answer: question.answer.map((item, currentIndex) => currentIndex === answerIndex ? event.target.value : item) })} placeholder={answerIndex === 0 ? "标准答案" : "可接受的等价答案"} />
+                <button className="icon-btn" type="button" aria-label="删除此答案" disabled={question.answer.length <= 1} onClick={() => onChange({ answer: question.answer.filter((_, currentIndex) => currentIndex !== answerIndex) })}><X size={15} /></button>
+              </div>
+            ))}
+            <button className="btn btn-ghost btn-sm" type="button" onClick={() => onChange({ answer: [...question.answer, ""] })}><Plus size={14} />添加等价答案</button>
+          </div>
+        )}
+
+        {question.type === "short_answer" && (
+          <>
+            <div className="field">
+              <label htmlFor={`ref-${question.id}`}>参考答案（提交后由 AI 结合 Rubric 语义评阅）</label>
+              <textarea
+                id={`ref-${question.id}`}
+                className="textarea"
+                style={{ minHeight: 74 }}
+                value={question.answer[0] ?? ""}
+                onChange={(event) => onChange({ answer: [event.target.value] })}
+                placeholder="填写精炼的标准参考答案"
+              />
+            </div>
+            <div className="field">
+              <div className="field-label">
+                Rubric 采分点明细
+                <small className={rubricSum === question.score ? "" : "text-danger"}>
+                  当前合计 {rubricSum} / {question.score} 分
+                </small>
+              </div>
+              {(question.rubric ?? []).map((item, rubricIndex) => (
+                <div className="rubric-edit-row" key={rubricIndex}>
+                  <input
+                    className="input"
+                    value={item.point}
+                    onChange={(event) => updateRubricItem(rubricIndex, { point: event.target.value })}
+                    placeholder={`采分点 ${rubricIndex + 1}`}
+                  />
+                  <input
+                    className="input score-input"
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={item.score}
+                    onChange={(event) => updateRubricItem(rubricIndex, { score: Number(event.target.value) })}
+                    aria-label="采分点分值"
+                  />
+                  <span className="soft" style={{ fontSize: 12 }}>分</span>
+                  <button
+                    className="icon-btn"
+                    type="button"
+                    disabled={(question.rubric ?? []).length <= 1}
+                    onClick={() => {
+                      const next = (question.rubric ?? []).filter((_, i) => i !== rubricIndex);
+                      onChange({ rubric: rebalanceRubric(next, question.score) });
+                    }}
+                    aria-label="删除采分点"
+                  ><X size={15} /></button>
+                </div>
+              ))}
+              <button
+                className="btn btn-ghost btn-sm"
+                type="button"
+                disabled={(question.rubric ?? []).length >= 5}
+                onClick={() => {
+                  const next = [...(question.rubric ?? []), { point: "新增采分点说明", score: 1 }];
+                  onChange({ rubric: rebalanceRubric(next, question.score) });
+                }}
+              ><Plus size={14} />添加采分点（自动配平分值）</button>
+            </div>
+          </>
+        )}
+
+        <div className="question-detail-grid">
+          <div className="field" style={{ margin: 0 }}><label htmlFor={`kp-${question.id}`}>知识点</label><input id={`kp-${question.id}`} className="input" value={question.knowledgePoint} onChange={(event) => onChange({ knowledgePoint: event.target.value })} /></div>
+          <div className="field" style={{ margin: 0 }}><label htmlFor={`explanation-${question.id}`}>答案解析</label><textarea id={`explanation-${question.id}`} className="textarea" style={{ minHeight: 43, height: 43 }} value={question.explanation} onChange={(event) => onChange({ explanation: event.target.value })} /></div>
+        </div>
       </div>
     </article>
   );
