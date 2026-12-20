@@ -33,6 +33,64 @@ describe("quiz analytics", () => {
     const analytics = getQuizAnalytics(quiz, []);
     assert.equal(analytics.averageScore, 0);
     assert.equal(analytics.questionStats[0].correctRate, 0);
+    assert.equal(analytics.knowledgePointStats.every((item) => item.isWeak === false), true);
+  });
+
+  it("aggregates duplicate knowledge points after normalization", () => {
+    const now = new Date().toISOString();
+    const [q1, q2, q3] = buildTestQuestions(3);
+    const quiz: Quiz = {
+      id: "quiz-kp", title: "知识点聚合测试", courseName: "数据结构", topic: "栈与队列",
+      sourceContent: "足够长的课堂测试内容", difficulty: "medium", durationMinutes: 10,
+      status: "published",
+      questions: [
+        { ...q1, knowledgePoint: "栈与队列的典型应用" },
+        { ...q2, knowledgePoint: " 栈与队列的典型应用 " },
+        { ...q3, knowledgePoint: "循环队列判空" },
+      ],
+      createdAt: now, updatedAt: now,
+    };
+    const sub1: Submission = {
+      id: "s1", quizId: quiz.id, studentName: "甲",
+      answers: { [q1.id]: ["true"], [q2.id]: ["true"], [q3.id]: ["false"] },
+      score: 67, correctCount: 2, totalScore: 100, submittedAt: now, isLate: false,
+    };
+    const sub2: Submission = {
+      id: "s2", quizId: quiz.id, studentName: "乙",
+      answers: { [q1.id]: ["true"], [q2.id]: ["false"], [q3.id]: ["false"] },
+      score: 34, correctCount: 1, totalScore: 100, submittedAt: now, isLate: false,
+    };
+
+    const analytics = getQuizAnalytics(quiz, [sub1, sub2]);
+    assert.equal(analytics.knowledgePointStats.length, 2);
+    assert.equal(analytics.knowledgePointStats[0].knowledgePoint, "栈与队列的典型应用");
+    assert.equal(analytics.knowledgePointStats[0].questionCount, 2);
+    assert.equal(analytics.knowledgePointStats[0].masteryRate, 75);
+    assert.equal(analytics.knowledgePointStats[0].isWeak, false);
+    assert.equal(analytics.knowledgePointStats[1].knowledgePoint, "循环队列判空");
+    assert.equal(analytics.knowledgePointStats[1].masteryRate, 0);
+    assert.equal(analytics.knowledgePointStats[1].isWeak, true);
+  });
+
+  it("groups submissions into five score distribution buckets", () => {
+    const { quiz } = fixture();
+    const now = new Date().toISOString();
+    const scores = [45, 60, 75, 88, 95];
+    const submissions: Submission[] = scores.map((score, index) => ({
+      id: `s-${index}`, quizId: quiz.id, studentName: `学生${index}`,
+      answers: {}, score, correctCount: 0, totalScore: 100, submittedAt: now, isLate: false,
+    }));
+    const analytics = getQuizAnalytics(quiz, submissions);
+    assert.deepEqual(
+      analytics.scoreBuckets.map((bucket) => ({ key: bucket.key, count: bucket.count, percent: bucket.percent })),
+      [
+        { key: "0-59", count: 1, percent: 20 },
+        { key: "60-69", count: 1, percent: 20 },
+        { key: "70-79", count: 1, percent: 20 },
+        { key: "80-89", count: 1, percent: 20 },
+        { key: "90-100", count: 1, percent: 20 },
+      ],
+    );
   });
 
   it("keeps the test fixture free of product-only fields", () => {

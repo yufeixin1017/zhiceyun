@@ -228,8 +228,9 @@ button:disabled { cursor: not-allowed; opacity: .58; }
 .share-hint svg { flex: none; margin-top: 2px; }
 .share-hint-warning { color: #9a5b16; }
 .share-panel p { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
-.share-link { display: flex; gap: 8px; }
-.share-link .input { background: white; font-size: 12px; }
+.share-link { display: flex; gap: 8px; flex-wrap: nowrap; align-items: center; }
+.share-link .input { background: white; font-size: 12px; min-width: 0; flex: 1; }
+.share-link .btn { white-space: nowrap; flex-shrink: 0; }
 .qr-box { padding: 9px; background: white; border: 1px solid var(--line); border-radius: 11px; }
 .results-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .performance-list { display: grid; gap: 17px; }
