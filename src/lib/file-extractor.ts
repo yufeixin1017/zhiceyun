@@ -1,8 +1,9 @@
+import CFB from "cfb";
 import JSZip from "jszip";
 
 export type ExtractedFileResult = {
   fileName: string;
-  fileType: "pdf" | "pptx" | "docx" | "md" | "txt";
+  fileType: "pdf" | "ppt" | "pptx" | "docx" | "md" | "txt";
   charCount: number;
   truncated: boolean;
   sectionCount: number;
@@ -36,6 +37,7 @@ export function detectSupportedFileType(fileName: string): ExtractedFileResult["
   const lower = fileName.trim().toLowerCase();
   if (lower.endsWith(".pdf")) return "pdf";
   if (lower.endsWith(".pptx")) return "pptx";
+  if (lower.endsWith(".ppt")) return "ppt";
   if (lower.endsWith(".docx")) return "docx";
   if (lower.endsWith(".md") || lower.endsWith(".markdown")) return "md";
   if (lower.endsWith(".txt")) return "txt";
@@ -104,6 +106,107 @@ export async function extractPptxText(buffer: Uint8Array): Promise<{ text: strin
   return { text: cleanExtractedText(sections.join("\n\n")), sectionCount: slideEntries.length };
 }
 
+function isZipMagic(buffer: Uint8Array): boolean {
+  return buffer.byteLength >= 4
+    && buffer[0] === 0x50
+    && buffer[1] === 0x4b
+    && buffer[2] === 0x03
+    && buffer[3] === 0x04;
+}
+
+function normalizePptAtomText(raw: string): string {
+  const normalized = raw
+    .replace(/[\r\x0b]/g, "\n")
+    .replace(/\u0000/g, "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && line !== "‹#›" && line !== "*" && line !== "•")
+    .join("\n");
+  return normalized;
+}
+
+/**
+ * 解析旧版二进制 PowerPoint (.ppt / OLE2) 中的 PowerPoint Document 流，
+ * 提取 TextCharsAtom (0x0FA0, UTF-16LE) 与 TextBytesAtom (0x0FA8, Latin-1) 文本。
+ */
+export async function extractPptText(buffer: Uint8Array): Promise<{ text: string; sectionCount: number }> {
+  // 若用户误将 .pptx 改名为 .ppt，按 ZIP 魔数自动复用 PPTX 解析器。
+  if (isZipMagic(buffer)) {
+    return extractPptxText(buffer);
+  }
+
+  let container: CFB.CFB$Container;
+  try {
+    container = CFB.read(buffer, { type: "array" });
+  } catch {
+    throw new Error("未能读取该 .ppt 文件结构（可能已加密或文件损坏），建议另存为 .pptx 或 .pdf 后重试");
+  }
+
+  const entry = container.FileIndex.find((item) => {
+    const name = (item.name || "").trim().toLowerCase();
+    return name === "powerpoint document";
+  });
+  if (!entry || !entry.content || entry.content.length === 0) {
+    throw new Error("未能从该 .ppt 文件中提取到文字（可能已加密或为纯图片），建议用 PowerPoint/WPS 另存为 .pptx 或 .pdf 后重试");
+  }
+
+  const stream = entry.content instanceof Uint8Array
+    ? entry.content
+    : Uint8Array.from(entry.content as ArrayLike<number>);
+  const view = new DataView(stream.buffer, stream.byteOffset, stream.byteLength);
+  const utf16Decoder = new TextDecoder("utf-16le", { fatal: false });
+  const latin1Decoder = new TextDecoder("latin1", { fatal: false });
+
+  const chunks: string[] = [];
+  let slideCount = 0;
+
+  const walk = (start: number, end: number, depth: number) => {
+    if (depth > 16) return;
+    let pos = start;
+    while (pos + 8 <= end) {
+      const verInstance = view.getUint16(pos, true);
+      const recType = view.getUint16(pos + 2, true);
+      const recLen = view.getUint32(pos + 4, true);
+      const bodyStart = pos + 8;
+      const bodyEnd = bodyStart + recLen;
+      if (bodyEnd > end) break;
+
+      const isContainer = (verInstance & 0x0f) === 0x0f;
+      if (recType === 0x03ee) {
+        slideCount += 1;
+      }
+
+      if (isContainer) {
+        walk(bodyStart, bodyEnd, depth + 1);
+      } else if (recType === 0x0fa0 && recLen > 0) {
+        const text = normalizePptAtomText(utf16Decoder.decode(stream.subarray(bodyStart, bodyEnd)));
+        if (text) chunks.push(text);
+      } else if (recType === 0x0fa8 && recLen > 0) {
+        const text = normalizePptAtomText(latin1Decoder.decode(stream.subarray(bodyStart, bodyEnd)));
+        if (text) chunks.push(text);
+      }
+
+      pos = bodyEnd;
+    }
+  };
+
+  walk(0, stream.byteLength, 0);
+
+  // 去重相邻完全相同的模板占位文本
+  const deduped: string[] = [];
+  for (const chunk of chunks) {
+    if (deduped[deduped.length - 1] !== chunk) {
+      deduped.push(chunk);
+    }
+  }
+
+  const text = cleanExtractedText(deduped.join("\n\n"));
+  if (text.length < 10) {
+    throw new Error("未能从该 .ppt 文件中提取到文字（可能已加密或为纯图片），建议用 PowerPoint/WPS 另存为 .pptx 或 .pdf 后重试");
+  }
+  return { text, sectionCount: Math.max(1, slideCount) };
+}
+
 export async function extractPdfText(buffer: Uint8Array): Promise<{ text: string; sectionCount: number }> {
   // 动态导入以兼容 CJS 测试环境与 Next.js serverExternalPackages
   const unpdf = await import("unpdf");
@@ -134,7 +237,7 @@ export async function extractLectureFile(
   }
   const fileType = detectSupportedFileType(fileName);
   if (!fileType) {
-    throw new Error("仅支持上传 PDF、PPTX、DOCX、Markdown 或 TXT 文件");
+    throw new Error("仅支持上传 PDF、PPT、PPTX、DOCX、Markdown 或 TXT 文件");
   }
 
   let rawText = "";
@@ -145,6 +248,10 @@ export async function extractLectureFile(
     sectionCount = Math.max(1, rawText.split(/\n#{1,3}\s+/).length);
   } else if (fileType === "docx") {
     const res = await extractDocxText(buffer);
+    rawText = res.text;
+    sectionCount = res.sectionCount;
+  } else if (fileType === "ppt") {
+    const res = await extractPptText(buffer);
     rawText = res.text;
     sectionCount = res.sectionCount;
   } else if (fileType === "pptx") {

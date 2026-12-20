@@ -255,7 +255,7 @@ export function CreateQuizForm({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf,.pptx,.docx,.md,.markdown,.txt"
+                accept=".pdf,.ppt,.pptx,.docx,.md,.markdown,.txt"
                 className="sr-only"
                 onChange={(e) => {
                   void handleFileSelect(e.target.files?.[0]);
@@ -277,7 +277,7 @@ export function CreateQuizForm({
                   <UploadCloud size={22} />
                   <div>
                     <strong>拖拽或点击上传教学课件</strong>
-                    <small>支持 PDF / PPTX / DOCX / Markdown / TXT（最大 10MB），自动抽取讲义要点</small>
+                    <small>支持 PDF / PPT / PPTX / DOCX / Markdown / TXT（最大 10MB），自动抽取讲义要点</small>
                   </div>
                 </div>
               )}

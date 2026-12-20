@@ -63,7 +63,7 @@ export default async function CreateQuizPage({
         <div className="page-heading">
           <div>
             <h1>{remedialNotice ? "生成薄弱点巩固测验" : "创建一份随堂测验"}</h1>
-            <p>{remedialNotice ? "已自动带入上一次测验的薄弱知识点与典型误区，形成「测 → 诊 → 练」闭环。" : "粘贴讲义或拖拽上传 PPTX / PDF / DOCX 课件，AI 将通过 4 阶段流式 Agent 完成命题与审校。"}</p>
+            <p>{remedialNotice ? "已自动带入上一次测验的薄弱知识点与典型误区，形成「测 → 诊 → 练」闭环。" : "粘贴讲义或拖拽上传 PPT / PPTX / PDF / DOCX 课件，AI 将通过 4 阶段流式 Agent 完成命题与审校。"}</p>
           </div>
         </div>
         <CreateQuizForm initialPrefill={initialPrefill} remedialNotice={remedialNotice} />

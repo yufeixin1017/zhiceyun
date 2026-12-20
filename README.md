@@ -2,7 +2,7 @@
 
 > 面向高校课堂的多阶段 Agent 随堂测评、语义评阅与学情诊断闭环平台
 
-智测云 V2 将高校课堂随堂测验从“单次调用大模型出客观题”升级为完整的 **「教 → 测 → 评 → 诊 → 补」** 教学闭环：教师拖拽上传 **PDF / PPTX / DOCX / Markdown** 课件，**4 阶段 SSE 流式 Agent** 可视化完成知识图谱规划、结构化出题与独立 Critic 审校；支持 **LaTeX 数学公式、代码块、简答题 Rubric 语义评阅与教师复核改分**；配备 **深色高对比实时课堂投屏大屏**、**交互式分数段/雷达图**、**AI 班级诊断与 3 分钟讲评提纲**、**薄弱点一键生成巩固测验**，以及学生端 **苏格拉底式 AI 错题导师**。
+智测云 V2 将高校课堂随堂测验从“单次调用大模型出客观题”升级为完整的 **「教 → 测 → 评 → 诊 → 补」** 教学闭环：教师拖拽上传 **PDF / PPT / PPTX / DOCX / Markdown** 课件，**4 阶段 SSE 流式 Agent** 可视化完成知识图谱规划、结构化出题与独立 Critic 审校；支持 **LaTeX 数学公式、代码块、简答题 Rubric 语义评阅与教师复核改分**；配备 **深色高对比实时课堂投屏大屏**、**交互式分数段/雷达图**、**AI 班级诊断与 3 分钟讲评提纲**、**薄弱点一键生成巩固测验**，以及学生端 **苏格拉底式 AI 错题导师**。
 
 项目仓库：**https://github.com/yufeixin1017/zhiceyun**
 
@@ -93,7 +93,7 @@ pnpm start       # 启动服务
 
 | 模块 | 核心能力 | 对应文件 |
 |---|---|---|
-| **多格式课件导入** | 拖拽上传 PDF / PPTX / DOCX / MD / TXT，自动抽取章节与页码文本 | `src/lib/file-extractor.ts`、`src/app/api/quizzes/extract-file/route.ts` |
+| **多格式课件导入** | 拖拽上传 PDF / PPT / PPTX / DOCX / MD / TXT，自动抽取章节与页码文本 | `src/lib/file-extractor.ts`、`src/app/api/quizzes/extract-file/route.ts` |
 | **4 阶段 SSE Agent** | `outline` 知识图谱规划 → 流式 `generate` → `critic` 独立审校 → `validate` 确定性编排与实时思考可视化 | `src/lib/ai-agent.ts`、`src/app/api/quizzes/generate-stream/route.ts` |
 | **编辑器 AI 协同** | 单题「AI 换一题 / 提高难度 / 降低难度 / 质检润色」、公式/代码实时预览、Rubric 配平编辑 | `src/app/teacher/quizzes/[id]/edit/quiz-editor.tsx` |
 | **简答题 Rubric 评阅** | 逐点语义打分 + 分数强制 Clamp + 置信度标注 + 教师人工复核改分与总分事务重算 | `src/lib/ai-grader.ts`、`src/components/teacher-review-panel.tsx` |
