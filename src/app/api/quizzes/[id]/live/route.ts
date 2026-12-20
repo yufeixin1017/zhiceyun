@@ -13,10 +13,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const quiz = await getTeacherQuiz(id, teacher.id);
   if (!quiz) return new Response("测验不存在", { status: 404 });
 
-  const encoder = new TextEncoder();
-  let timer: ReturnType<typeof setInterval> | null = null;
-  let closed = false;
-
   const buildSnapshot = async () => {
     const submissions = await listSubmissions(id);
     const analytics = getQuizAnalytics(quiz, submissions);
@@ -49,6 +45,23 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       },
     };
   };
+
+  // 短轮询模式：绕过 Cloudflare Tunnel 等反向代理对小体积 SSE 帧的缓冲延迟
+  const url = new URL(request.url);
+  if (url.searchParams.get("mode") === "json") {
+    const snap = await buildSnapshot();
+    return new Response(JSON.stringify(snap.payload), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        Pragma: "no-cache",
+      },
+    });
+  }
+
+  const encoder = new TextEncoder();
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let closed = false;
 
   const stream = new ReadableStream({
     async start(controller) {

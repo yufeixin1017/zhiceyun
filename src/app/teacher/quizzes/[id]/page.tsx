@@ -17,6 +17,7 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { AppHeader } from "@/components/app-header";
 import { AiDiagnosisPanel } from "@/components/ai-diagnosis-panel";
+import { AutoRefreshWatcher } from "@/components/auto-refresh-watcher";
 import { KnowledgeRadarChart, ScoreDistributionChart } from "@/components/analytics-charts";
 import { RichText } from "@/components/rich-text";
 import { SharePanel } from "@/components/share-panel";
@@ -55,6 +56,7 @@ export default async function QuizResultsPage({ params }: { params: Promise<{ id
   return (
     <>
       <AppHeader />
+      {quiz.status === "published" && <AutoRefreshWatcher quizId={quiz.id} initialCount={analytics.count} />}
       <main className="page-container">
         <div className="breadcrumb"><Link href="/teacher">测验工作台</Link><ChevronRight size={13} /><span>测验结果</span></div>
         <div className="page-heading">
@@ -63,7 +65,7 @@ export default async function QuizResultsPage({ params }: { params: Promise<{ id
               <StatusBadge status={quiz.status} />
               <span className="badge badge-type">{quiz.courseName}</span>
               {quiz.generationTrace && (
-                <span className="badge badge-ai"><ShieldCheck size={12} />Critic 已审校</span>
+                <span className="badge badge-ai"><ShieldCheck size={12} />AI 已质检</span>
               )}
               {needsReviewCount > 0 && (
                 <span className="badge badge-late">{needsReviewCount} 份答卷待人工复核</span>
@@ -200,7 +202,7 @@ export default async function QuizResultsPage({ params }: { params: Promise<{ id
                     {question.bloomLevel ? `[${BLOOM_LEVEL_LABELS[question.bloomLevel]}] ` : ""}
                     {question.stem.replace(/\s+/g, " ").slice(0, 72)}
                   </span>
-                  <strong>{question.type === "true_false" ? (question.answer[0] === "true" ? "正确" : "错误") : question.type === "short_answer" ? "Rubric 语义评分" : question.answer.join("、")} · {question.score} 分</strong>
+                  <strong>{question.type === "true_false" ? (question.answer[0] === "true" ? "正确" : "错误") : question.type === "short_answer" ? "按点智能评分" : question.answer.join("、")} · {question.score} 分</strong>
                 </summary>
                 <div className="question-accordion-body">
                   <div style={{ marginBottom: 12 }}><RichText text={question.stem} /></div>

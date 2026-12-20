@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -24,6 +24,43 @@ import type { Question, QuestionType, Quiz } from "@/lib/domain";
 import type { QuestionAssistAction } from "@/lib/ai-agent";
 import { allocateScores, rebalanceRubric } from "@/lib/scoring";
 import { RichText } from "@/components/rich-text";
+
+function AutoResizeTextarea({
+  id,
+  className = "textarea",
+  value,
+  onChange,
+  placeholder,
+  minHeight = 76,
+}: {
+  id?: string;
+  className?: string;
+  value: string;
+  onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  placeholder?: string;
+  minHeight?: number;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
+  }, [value, minHeight]);
+
+  return (
+    <textarea
+      ref={ref}
+      id={id}
+      className={`${className} auto-resize-textarea`}
+      style={{ minHeight, overflow: "hidden", resize: "none" }}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+    />
+  );
+}
 
 function newQuestion(): Question {
   return {
@@ -120,11 +157,11 @@ export function QuizEditor({ initialQuiz }: { initialQuiz: Quiz }) {
         body: JSON.stringify({ action, question }),
       });
       const data = (await response.json()) as { question?: Question; message?: string };
-      if (!response.ok || !data.question) throw new Error(data.message || "AI 协同失败");
+      if (!response.ok || !data.question) throw new Error(data.message || "AI 调整失败");
       updateQuestion(question.id, data.question);
-      setMessage(`已对题目完成 AI 协同更新：${data.question.criticNote || "请审核后保存"}`);
+      setMessage(`已更新本题：${data.question.criticNote || "请审核后保存"}`);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "AI 协同失败");
+      setError(caught instanceof Error ? caught.message : "AI 调整失败");
     } finally {
       setAssistingId(null);
     }
@@ -170,9 +207,9 @@ export function QuizEditor({ initialQuiz }: { initialQuiz: Quiz }) {
       {trace && (
         <section className="card trace-banner">
           <div className="trace-banner-head">
-            <span className="badge badge-ai"><ShieldCheck size={13} />AI 协同出题追踪</span>
+            <span className="badge badge-ai"><ShieldCheck size={13} />AI 出题质检摘要</span>
             <span className="soft" style={{ fontSize: 12 }}>
-              模型：{trace.model} · 耗时 {(trace.durationMs / 1000).toFixed(1)}s · Critic 修订 {trace.criticRevisions.length} 处
+              耗时 {(trace.durationMs / 1000).toFixed(1)} 秒 · 自动优化/提醒 {trace.criticRevisions.length} 处
             </span>
           </div>
           <p className="trace-summary">{trace.criticSummary}</p>
@@ -187,7 +224,7 @@ export function QuizEditor({ initialQuiz }: { initialQuiz: Quiz }) {
       )}
 
       <div className="card editor-toolbar">
-        <div className="editor-toolbar-info"><strong>{quiz.questions.length} 道题 · 总分 {totalScore} 分</strong><br /><span>支持单题 AI 协同改写与公式/代码预览 · 发布后题目锁定</span></div>
+        <div className="editor-toolbar-info"><strong>{quiz.questions.length} 道题 · 总分 {totalScore} 分</strong><br /><span>支持单题 AI 调整与公式/代码预览 · 发布后题目锁定</span></div>
         <div className="editor-toolbar-actions">
           <button className="btn btn-secondary" onClick={save} disabled={saving || publishing}>{saving ? <Loader2 size={16} className="spin" /> : <Save size={16} />}保存草稿</button>
           <button className="btn btn-primary" onClick={publish} disabled={saving || publishing || totalScore !== 100}>{publishing ? <Loader2 size={16} className="spin" /> : <Send size={16} />}确认并发布</button>
@@ -215,7 +252,7 @@ export function QuizEditor({ initialQuiz }: { initialQuiz: Quiz }) {
           />
         ))}
       </section>
-      <button className="add-question" type="button" onClick={addQuestion}><CirclePlus size={17} style={{ verticalAlign: "middle", marginRight: 7 }} />添加一道题（自动重新分配分值与采分点）</button>
+      <button className="add-question" type="button" onClick={addQuestion}><CirclePlus size={17} style={{ verticalAlign: "middle", marginRight: 7 }} />添加一道题（自动重新分配分值与评分要点）</button>
     </div>
   );
 }
@@ -299,17 +336,41 @@ function QuestionEditor({
 
       <div className="ai-assist-bar">
         <div className="ai-assist-actions">
-          <button type="button" className="btn btn-ghost btn-sm" disabled={assisting} onClick={() => onAssist("regenerate")}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={assisting}
+            onClick={() => onAssist("regenerate")}
+            title="从讲义中换一个不同的考点或角度，重新出一道全新题目"
+          >
             {assisting ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />}AI 换一题
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" disabled={assisting} onClick={() => onAssist("harder")}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={assisting}
+            onClick={() => onAssist("harder")}
+            title="围绕本题当前知识点，提升辨析度与综合难度"
+          >
             <TrendingUp size={13} />提高难度
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" disabled={assisting} onClick={() => onAssist("easier")}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={assisting}
+            onClick={() => onAssist("easier")}
+            title="围绕本题当前知识点，调整为更侧重基础概念理解"
+          >
             <TrendingDown size={13} />降低难度
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" disabled={assisting} onClick={() => onAssist("polish")}>
-            <Sparkles size={13} />质检润色
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={assisting}
+            onClick={() => onAssist("polish")}
+            title="优化题干表述、干扰项、答案解析与评分要点"
+          >
+            <Sparkles size={13} />润色优化
           </button>
         </div>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreview((v) => !v)}>
@@ -327,23 +388,36 @@ function QuestionEditor({
       <div className="question-editor-body">
         {preview ? (
           <div className="preview-box">
-            <div className="soft" style={{ fontSize: 11, marginBottom: 6 }}>学生端富文本渲染预览</div>
-            <RichText text={question.stem} />
+            <div className="soft" style={{ fontSize: 11.5, marginBottom: 8 }}>学生端显示效果预览</div>
+            <div className="preview-stem-render">
+              <RichText text={question.stem} />
+            </div>
             {isChoice && (
-              <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
+              <div className="preview-options-stack">
                 {question.options.map((opt) => (
                   <div className={`preview-option ${question.answer.includes(opt.id) ? "active" : ""}`} key={opt.id} style={{ margin: 0 }}>
-                    <span>{opt.id}</span>
-                    <RichText text={opt.text} inline />
+                    <span className="preview-option-badge">{opt.id}</span>
+                    <div className="preview-option-text"><RichText text={opt.text} inline /></div>
+                    {question.answer.includes(opt.id) && <Check size={16} style={{ flex: "none", marginLeft: 8 }} />}
                   </div>
                 ))}
               </div>
             )}
+            <div className="preview-explanation-box">
+              <strong>答案解析预览：</strong>
+              <RichText text={question.explanation} />
+            </div>
           </div>
         ) : (
           <div className="field">
-            <label htmlFor={`stem-${question.id}`}>题干<small>支持 LaTeX 公式 `$...$` 与代码块</small></label>
-            <textarea id={`stem-${question.id}`} className="textarea" style={{ minHeight: 82 }} value={question.stem} onChange={(event) => onChange({ stem: event.target.value })} placeholder="输入题目内容" />
+            <label htmlFor={`stem-${question.id}`}>题干<small>支持公式 `$...$` 与代码块</small></label>
+            <AutoResizeTextarea
+              id={`stem-${question.id}`}
+              minHeight={72}
+              value={question.stem}
+              onChange={(event) => onChange({ stem: event.target.value })}
+              placeholder="输入题目内容"
+            />
           </div>
         )}
 
@@ -388,11 +462,10 @@ function QuestionEditor({
         {question.type === "short_answer" && (
           <>
             <div className="field">
-              <label htmlFor={`ref-${question.id}`}>参考答案（提交后由 AI 结合 Rubric 语义评阅）</label>
-              <textarea
+              <label htmlFor={`ref-${question.id}`}>参考答案（提交后由 AI 按评分要点初评）</label>
+              <AutoResizeTextarea
                 id={`ref-${question.id}`}
-                className="textarea"
-                style={{ minHeight: 74 }}
+                minHeight={72}
                 value={question.answer[0] ?? ""}
                 onChange={(event) => onChange({ answer: [event.target.value] })}
                 placeholder="填写精炼的标准参考答案"
@@ -400,7 +473,7 @@ function QuestionEditor({
             </div>
             <div className="field">
               <div className="field-label">
-                Rubric 采分点明细
+                简答题评分要点（按点给分）
                 <small className={rubricSum === question.score ? "" : "text-danger"}>
                   当前合计 {rubricSum} / {question.score} 分
                 </small>
@@ -411,7 +484,7 @@ function QuestionEditor({
                     className="input"
                     value={item.point}
                     onChange={(event) => updateRubricItem(rubricIndex, { point: event.target.value })}
-                    placeholder={`采分点 ${rubricIndex + 1}`}
+                    placeholder={`评分要点 ${rubricIndex + 1}`}
                   />
                   <input
                     className="input score-input"
@@ -420,7 +493,7 @@ function QuestionEditor({
                     max={100}
                     value={item.score}
                     onChange={(event) => updateRubricItem(rubricIndex, { score: Number(event.target.value) })}
-                    aria-label="采分点分值"
+                    aria-label="要点分值"
                   />
                   <span className="soft" style={{ fontSize: 12 }}>分</span>
                   <button
@@ -431,7 +504,7 @@ function QuestionEditor({
                       const next = (question.rubric ?? []).filter((_, i) => i !== rubricIndex);
                       onChange({ rubric: rebalanceRubric(next, question.score) });
                     }}
-                    aria-label="删除采分点"
+                    aria-label="删除评分要点"
                   ><X size={15} /></button>
                 </div>
               ))}
@@ -440,17 +513,29 @@ function QuestionEditor({
                 type="button"
                 disabled={(question.rubric ?? []).length >= 5}
                 onClick={() => {
-                  const next = [...(question.rubric ?? []), { point: "新增采分点说明", score: 1 }];
+                  const next = [...(question.rubric ?? []), { point: "新增评分要点说明", score: 1 }];
                   onChange({ rubric: rebalanceRubric(next, question.score) });
                 }}
-              ><Plus size={14} />添加采分点（自动配平分值）</button>
+              ><Plus size={14} />添加评分要点（自动配平分值）</button>
             </div>
           </>
         )}
 
-        <div className="question-detail-grid">
-          <div className="field" style={{ margin: 0 }}><label htmlFor={`kp-${question.id}`}>知识点</label><input id={`kp-${question.id}`} className="input" value={question.knowledgePoint} onChange={(event) => onChange({ knowledgePoint: event.target.value })} /></div>
-          <div className="field" style={{ margin: 0 }}><label htmlFor={`explanation-${question.id}`}>答案解析</label><textarea id={`explanation-${question.id}`} className="textarea" style={{ minHeight: 43, height: 43 }} value={question.explanation} onChange={(event) => onChange({ explanation: event.target.value })} /></div>
+        <div className="question-detail-stack">
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor={`kp-${question.id}`}>知识点</label>
+            <input id={`kp-${question.id}`} className="input" value={question.knowledgePoint} onChange={(event) => onChange({ knowledgePoint: event.target.value })} />
+          </div>
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor={`explanation-${question.id}`}>答案解析<small>自动展开显示完整内容</small></label>
+            <AutoResizeTextarea
+              id={`explanation-${question.id}`}
+              minHeight={68}
+              value={question.explanation}
+              onChange={(event) => onChange({ explanation: event.target.value })}
+              placeholder="输入答案解析"
+            />
+          </div>
         </div>
       </div>
     </article>

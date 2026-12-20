@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -11,6 +11,7 @@ import {
   Maximize2,
   Minimize2,
   Radio,
+  RefreshCw,
   UsersRound,
 } from "lucide-react";
 import { Countdown } from "@/components/countdown";
@@ -45,6 +46,20 @@ function maskName(name: string, index: number): string {
   return `${name.slice(0, 1)}${"*".repeat(Math.max(1, name.length - 1))}`;
 }
 
+function formatSyncTime(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("zh-CN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+      timeZone: "Asia/Shanghai",
+    }).format(new Date(iso));
+  } catch {
+    return "";
+  }
+}
+
 export function LiveClassroomScreen({
   quizId,
   title,
@@ -59,27 +74,49 @@ export function LiveClassroomScreen({
   initialSnapshot: LiveSnapshot;
 }) {
   const [snapshot, setSnapshot] = useState<LiveSnapshot>(initialSnapshot);
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [anonymous, setAnonymous] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  useEffect(() => {
-    const source = new EventSource(`/api/quizzes/${quizId}/live`);
-    source.onopen = () => setConnected(true);
-    source.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data) as LiveSnapshot;
-        setSnapshot(data);
-        setConnected(true);
-      } catch {
-        // ignore ping/parse errors
-      }
-    };
-    source.onerror = () => setConnected(false);
-    return () => {
-      source.close();
-    };
+  const fetchLatest = useCallback(async (manual = false) => {
+    if (manual) setRefreshing(true);
+    try {
+      const response = await fetch(`/api/quizzes/${quizId}/live?mode=json&_t=${Date.now()}`, {
+        cache: "no-store",
+        headers: { "Cache-Control": "no-cache" },
+      });
+      if (!response.ok) throw new Error("sync failed");
+      const data = (await response.json()) as LiveSnapshot;
+      setSnapshot(data);
+      setConnected(true);
+    } catch {
+      setConnected(false);
+    } finally {
+      if (manual) setRefreshing(false);
+    }
   }, [quizId]);
+
+  // 2 秒稳定轮询，兼容 Cloudflare Tunnel / Nginx 等反向代理，避免 SSE 缓冲导致不更新
+  useEffect(() => {
+    void fetchLatest(false);
+    const timer = window.setInterval(() => {
+      void fetchLatest(false);
+    }, 2000);
+    const onFocus = () => {
+      void fetchLatest(false);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void fetchLatest(false);
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [fetchLatest]);
 
   useEffect(() => {
     const handler = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -100,12 +137,16 @@ export function LiveClassroomScreen({
       <header className="live-topbar">
         <div className="live-title-group">
           <span className={`live-pill ${connected ? "online" : ""}`}>
-            <Radio size={14} />{connected ? "SSE 实时连线中" : "正在重连…"}
+            <Radio size={14} />
+            {connected ? `数据实时同步中 · ${formatSyncTime(snapshot.updatedAt)}` : "同步重连中…"}
           </span>
           <span className="live-course">{courseName}</span>
           <h1>{title}</h1>
         </div>
         <div className="live-controls">
+          <button type="button" className="live-btn" onClick={() => void fetchLatest(true)} disabled={refreshing}>
+            <RefreshCw size={15} className={refreshing ? "spin" : ""} />立即刷新
+          </button>
           <button type="button" className="live-btn" onClick={() => setAnonymous((v) => !v)}>
             {anonymous ? <Eye size={15} /> : <EyeOff size={15} />}
             {anonymous ? "切换实名" : "切换匿名"}

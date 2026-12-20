@@ -33,8 +33,8 @@ export default async function SubmissionResultPage({ params }: { params: Promise
       </section>
       <div className="page-heading" style={{ marginTop: 28 }}>
         <div>
-          <h1 style={{ fontSize: 21 }}>逐题回顾与 AI 错题导师</h1>
-          <p>对照正确答案、Rubric 采分明细与解析，还可以随时向 AI 导师追问。</p>
+          <h1 style={{ fontSize: 21 }}>逐题回顾与 AI 错题辅导</h1>
+          <p>对照正确答案、得分要点与解析，还可以随时向 AI 错题辅导助手追问。</p>
         </div>
         <span className="badge badge-published"><CheckCircle2 size={14} />已完成</span>
       </div>
@@ -90,7 +90,7 @@ export default async function SubmissionResultPage({ params }: { params: Promise
 
             {stored?.aiFeedback && (
               <div className="ai-feedback-box">
-                <strong>AI 语义评阅反馈：</strong>{stored.aiFeedback}
+                <strong>AI 评分反馈：</strong>{stored.aiFeedback}
               </div>
             )}
             {stored?.teacherComment && (
@@ -113,7 +113,7 @@ export default async function SubmissionResultPage({ params }: { params: Promise
           </article>
         );
       })}
-      <div className="completion-note"><CheckCircle2 size={16} /><span>本次作答已完成，如有疑问可在上方展开 AI 错题导师继续追问。</span></div>
+      <div className="completion-note"><CheckCircle2 size={16} /><span>本次作答已完成，如有疑问可在上方展开 AI 错题辅导助手继续追问。</span></div>
     </main>
   );
 }

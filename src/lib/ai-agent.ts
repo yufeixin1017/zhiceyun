@@ -12,9 +12,16 @@ import { organizeQuestions } from "./question-order";
 
 export type AgentStageId = "outline" | "generate" | "critic" | "validate";
 
+export type DraftQuestionPreview = {
+  index: number;
+  type: string;
+  stem: string;
+  knowledgePoint: string;
+};
+
 export type AgentStreamEvent =
   | { type: "stage"; stage: AgentStageId; status: "running" | "done"; message: string; data?: Record<string, unknown> }
-  | { type: "progress"; stage: "generate"; chars: number; estimatedQuestions: number; preview: string }
+  | { type: "progress"; stage: "generate"; chars: number; estimatedQuestions: number; completedQuestions: DraftQuestionPreview[] }
   | { type: "critic"; summary: string; passed: boolean; revisions: CriticRevision[] }
   | { type: "complete"; quiz: Quiz; trace: GenerationTrace }
   | { type: "error"; message: string };
@@ -33,6 +40,72 @@ export function estimateStreamedQuestions(buffer: string): number {
 }
 
 /**
+ * 从流式输出的未闭合 JSON 字符串中增量提取已完整闭合的题目对象，
+ * 用于在教师端展示可读的逐题生成预览卡片（替代原始 JSON 乱码）。
+ */
+export function extractCompletedDraftQuestions(buffer: string): DraftQuestionPreview[] {
+  const keyMatch = /"questions"\s*:\s*\[/.exec(buffer);
+  if (!keyMatch) return [];
+
+  const startPos = keyMatch.index + keyMatch[0].length;
+  const results: DraftQuestionPreview[] = [];
+  let inString = false;
+  let escape = false;
+  let depth = 0;
+  let objStart = -1;
+
+  for (let i = startPos; i < buffer.length; i += 1) {
+    const ch = buffer[i];
+    if (inString) {
+      if (escape) {
+        escape = false;
+      } else if (ch === "\\") {
+        escape = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      continue;
+    }
+
+    if (ch === "{") {
+      if (depth === 0) objStart = i;
+      depth += 1;
+    } else if (ch === "}") {
+      if (depth > 0) {
+        depth -= 1;
+        if (depth === 0 && objStart >= 0) {
+          const slice = buffer.slice(objStart, i + 1);
+          try {
+            const parsed = asRecord(JSON.parse(slice));
+            const stem = String(pick(parsed, ["stem", "question", "questionText", "title", "题干"]) ?? "").trim();
+            if (stem) {
+              results.push({
+                index: results.length + 1,
+                type: String(pick(parsed, ["type", "questionType", "题型"]) ?? "single_choice").trim(),
+                stem,
+                knowledgePoint: String(pick(parsed, ["knowledgePoint", "knowledge_point", "knowledge", "知识点"]) ?? "").trim(),
+              });
+            }
+          } catch {
+            // 忽略尚未完全合法的对象切片
+          }
+          objStart = -1;
+        }
+      }
+    } else if (ch === "]" && depth === 0) {
+      break;
+    }
+  }
+
+  return results;
+}
+
+/**
  * 安全合并 Critic Agent 的审校修订到已校验的题目列表。
  * 若单题修订未通过 Zod 校验，则保留原题，保证流水线鲁棒性。
  */
@@ -43,7 +116,7 @@ export function applyCriticRevisions(
 ): { questions: Question[]; revisions: CriticRevision[]; summary: string; passed: boolean } {
   const root = asRecord(criticPayload);
   const passed = Boolean(pick(root, ["passed", "allPassed"]) ?? true);
-  const summary = String(pick(root, ["summary", "conclusion"]) ?? "独立审校完成，未发现阻断性问题。").trim().slice(0, 600);
+  const summary = String(pick(root, ["summary", "conclusion"]) ?? "AI 自动质检完成，未发现明显问题。").trim().slice(0, 600);
   const rawRevisions = pick(root, ["revisions", "fixes", "issues"]);
 
   const nextQuestions = questions.map((item) => ({ ...item }));
@@ -181,7 +254,7 @@ ${request.sourceContent.slice(0, 6000)}
 async function runStreamingGenerateStage(
   request: GenerateQuizRequest,
   outlineHint: string,
-  onProgress: (chars: number, estimated: number, preview: string) => void,
+  onProgress: (chars: number, estimated: number, completedQuestions: DraftQuestionPreview[]) => void,
 ): Promise<Question[]> {
   const { apiKey, baseUrl, model } = getAiConfig();
   const response = await fetch(`${baseUrl}/chat/completions`, {
@@ -229,12 +302,13 @@ async function runStreamingGenerateStage(
         if (chunk) {
           fullContent += chunk;
           const now = Date.now();
-          if (now - lastEmitAt > 180) {
+          if (now - lastEmitAt > 200) {
             lastEmitAt = now;
+            const completed = extractCompletedDraftQuestions(fullContent);
             onProgress(
               fullContent.length,
-              Math.min(request.questionCount, estimateStreamedQuestions(fullContent)),
-              fullContent.slice(-240),
+              Math.min(request.questionCount, Math.max(completed.length, estimateStreamedQuestions(fullContent))),
+              completed,
             );
           }
         }
@@ -244,7 +318,8 @@ async function runStreamingGenerateStage(
     }
   }
 
-  onProgress(fullContent.length, request.questionCount, fullContent.slice(-240));
+  const finalCompleted = extractCompletedDraftQuestions(fullContent);
+  onProgress(fullContent.length, request.questionCount, finalCompleted);
   if (!fullContent.trim()) {
     throw new Error("模型流式输出为空，请重试");
   }
@@ -322,13 +397,12 @@ export async function runQuizGenerationAgent(
     type: "stage",
     stage: "outline",
     status: "running",
-    message: "正在从讲义中抽取核心知识点与布鲁姆认知目标…",
+    message: "正在通读讲义，提炼本节课核心知识点…",
   });
   let outline: OutlineResult;
   try {
     outline = await runOutlineStage(request);
   } catch {
-    // 规划步骤非阻断：若超时则回退为主题级提示，保证主出题流程可靠。
     outline = {
       knowledgePoints: [request.topic],
       planHint: `围绕主题「${request.topic}」均匀覆盖核心概念并区分认知层级。`,
@@ -338,7 +412,7 @@ export async function runQuizGenerationAgent(
     type: "stage",
     stage: "outline",
     status: "done",
-    message: `已识别 ${outline.knowledgePoints.length} 个核心知识点`,
+    message: `已梳理出 ${outline.knowledgePoints.length} 个核心知识点`,
     data: { knowledgePoints: outline.knowledgePoints },
   });
 
@@ -347,20 +421,20 @@ export async function runQuizGenerationAgent(
     type: "stage",
     stage: "generate",
     status: "running",
-    message: "正在流式生成结构化试题与采分点…",
+    message: "正在逐题编写试题、选项、解析与评分要点…",
   });
   const draftedQuestions = await runStreamingGenerateStage(
     request,
     outline.planHint,
-    (chars, estimatedQuestions, preview) => {
-      onEvent({ type: "progress", stage: "generate", chars, estimatedQuestions, preview });
+    (chars, estimatedQuestions, completedQuestions) => {
+      onEvent({ type: "progress", stage: "generate", chars, estimatedQuestions, completedQuestions });
     },
   );
   onEvent({
     type: "stage",
     stage: "generate",
     status: "done",
-    message: `初稿已生成 ${draftedQuestions.length} 道题并通过初轮 Schema 校验`,
+    message: `已编写完成 ${draftedQuestions.length} 道初稿题目`,
   });
 
   // Stage 3: Independent Critic Review
@@ -368,10 +442,10 @@ export async function runQuizGenerationAgent(
     type: "stage",
     stage: "critic",
     status: "running",
-    message: "正在启动独立 Critic Agent 核查答案自洽性、干扰项与 Rubric…",
+    message: "正在检查题干准确性、答案一致性与选项合理性…",
   });
   let reviewedQuestions = draftedQuestions;
-  let criticSummary = "审校完成，全部题目结构与答案已通过核验。";
+  let criticSummary = "AI 自动质检完成，全部题目结构与答案均已核验。";
   let criticPassed = true;
   let criticRevisions: CriticRevision[] = [];
   try {
@@ -381,7 +455,7 @@ export async function runQuizGenerationAgent(
     criticPassed = criticResult.passed;
     criticRevisions = criticResult.revisions;
   } catch {
-    criticSummary = "独立审校节点响应超时，已保留通过严格 Zod 校验的初稿供教师人工审核。";
+    criticSummary = "自动质检节点响应超时，已保留通过校验的题目初稿供您人工核对。";
   }
   onEvent({
     type: "critic",
@@ -394,8 +468,8 @@ export async function runQuizGenerationAgent(
     stage: "critic",
     status: "done",
     message: criticRevisions.length > 0
-      ? `已发现并处理 ${criticRevisions.length} 处质量建议`
-      : "未发现阻断性问题，全部题目通过审校",
+      ? `发现并优化/标记了 ${criticRevisions.length} 处细节`
+      : "未发现明显问题，全部题目通过质检",
   });
 
   // Stage 4: Deterministic Validation & Organization
@@ -403,7 +477,7 @@ export async function runQuizGenerationAgent(
     type: "stage",
     stage: "validate",
     status: "running",
-    message: "正在执行知识点聚类排序、100 分重算与 Rubric 守恒校验…",
+    message: "正在按知识点整理题序，并自动分配 100 分…",
   });
   const finalQuestions = organizeQuestions(reviewedQuestions);
   const trace: GenerationTrace = {
@@ -420,7 +494,7 @@ export async function runQuizGenerationAgent(
     type: "stage",
     stage: "validate",
     status: "done",
-    message: `已完成编排校验，共 ${finalQuestions.length} 题 · 总分 100 分`,
+    message: `整理完成，共 ${finalQuestions.length} 道题 · 总分 100 分`,
     data: { bloomDistribution: trace.bloomDistribution },
   });
 
@@ -435,11 +509,16 @@ export async function assistQuestionWithAi(
   action: QuestionAssistAction,
 ): Promise<Question> {
   const actionGuide: Record<QuestionAssistAction, string> = {
-    regenerate: "请围绕同一知识点重新命制一道全新的同题型题目，避免与原题重复。",
-    harder: "请保留同一知识点与题型，将本题升级为更具综合性与辨析度的进阶题（提高难度）。",
-    easier: "请保留同一知识点与题型，将本题调整为更侧重核心概念理解的基础题（降低难度）。",
-    polish: "请优化本题题干表述、干扰项迷惑性、解析清晰度（填空题补充等价答案，简答题细化 Rubric 采分点）。",
+    regenerate: "请优先从本节课讲义中换一个不同的考点或全新的考查角度，重新命制一道同题型的新题，严禁与原题或本卷其他题目重复。",
+    harder: "请严格保留本题当前的知识点与题型，通过增加辨析度、场景综合或易混条件来提高题目难度。",
+    easier: "请严格保留本题当前的知识点与题型，调整为更侧重核心概念直接理解的基础题（降低难度）。",
+    polish: "请优化本题题干表述、干扰项迷惑性、解析清晰度（填空题补充等价答案，简答题细化评分要点）。",
   };
+
+  const otherQuestionsSummary = quiz.questions
+    .filter((item) => item.id !== question.id)
+    .map((item, idx) => `${idx + 1}. [${item.knowledgePoint}] ${item.stem.slice(0, 60)}`)
+    .join("\n");
 
   const prompt = `你是高校命题协作助手。请根据指令改写或重出以下这一道题。
 课程：${quiz.courseName}
@@ -450,7 +529,7 @@ export async function assistQuestionWithAi(
 """
 ${quiz.sourceContent.slice(0, 4000)}
 """
-
+${otherQuestionsSummary ? `\n本卷其他已有题目（用于避免撞题）：\n${otherQuestionsSummary}\n` : ""}
 原题 JSON：
 ${JSON.stringify({
   type: question.type,

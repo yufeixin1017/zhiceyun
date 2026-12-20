@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   ArrowRight,
-  BookOpen,
   CheckCircle2,
   CheckSquare2,
   CircleDot,
@@ -23,7 +23,8 @@ import {
 import { EMPTY_GENERATION_REQUEST } from "@/lib/quiz-form-defaults";
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS } from "@/lib/domain";
 import type { CriticRevision, GenerateQuizRequest, GenerationTrace, QuestionType, Quiz } from "@/lib/domain";
-import type { AgentStageId, AgentStreamEvent } from "@/lib/ai-agent";
+import type { AgentStageId, AgentStreamEvent, DraftQuestionPreview } from "@/lib/ai-agent";
+import { RichText } from "@/components/rich-text";
 
 const TYPE_ICONS: Record<QuestionType, React.ReactNode> = {
   single_choice: <CircleDot size={20} />,
@@ -42,11 +43,24 @@ type StageState = {
 };
 
 const INITIAL_STAGES: StageState[] = [
-  { id: "outline", title: "1. 知识图谱与布鲁姆规划", desc: "抽取核心知识点与认知层级", status: "idle", message: "等待启动" },
-  { id: "generate", title: "2. 流式结构化命题", desc: "按 Assessment Schema 实时生成", status: "idle", message: "等待启动" },
-  { id: "critic", title: "3. Critic 独立审校", desc: "核查事实一致性、干扰项与 Rubric", status: "idle", message: "等待启动" },
-  { id: "validate", title: "4. 确定性校验与编排", desc: "聚类排序、100 分与采分点守恒", status: "idle", message: "等待启动" },
+  { id: "outline", title: "1. 梳理本节知识点", desc: "通读讲义，提炼核心考点", status: "idle", message: "等待开始" },
+  { id: "generate", title: "2. 逐题编写试题", desc: "按题型生成题干、选项与解析", status: "idle", message: "等待开始" },
+  { id: "critic", title: "3. AI 交叉质检审校", desc: "检查事实准确、答案一致与干扰项", status: "idle", message: "等待开始" },
+  { id: "validate", title: "4. 整理题序与分值", desc: "按知识点归类并配平 100 分", status: "idle", message: "等待开始" },
 ];
+
+function getFriendlyTypeLabel(rawType: string): string {
+  if (rawType in QUESTION_TYPE_LABELS) {
+    return QUESTION_TYPE_LABELS[rawType as QuestionType];
+  }
+  const lower = rawType.toLowerCase();
+  if (lower.includes("single") || rawType.includes("单选")) return "单选题";
+  if (lower.includes("multi") || rawType.includes("多选")) return "多选题";
+  if (lower.includes("true") || lower.includes("judge") || rawType.includes("判断")) return "判断题";
+  if (lower.includes("fill") || lower.includes("blank") || rawType.includes("填空")) return "填空题";
+  if (lower.includes("short") || rawType.includes("简答")) return "简答题";
+  return "题目";
+}
 
 export function CreateQuizForm({
   initialPrefill,
@@ -69,11 +83,15 @@ export function CreateQuizForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // SSE 流式 Agent 可视化状态
+  // 独立全宽出题进度视图状态
   const [showPipeline, setShowPipeline] = useState(false);
   const [stages, setStages] = useState<StageState[]>(INITIAL_STAGES);
   const [outlinePoints, setOutlinePoints] = useState<string[]>([]);
-  const [streamStats, setStreamStats] = useState<{ chars: number; estimated: number; preview: string }>({ chars: 0, estimated: 0, preview: "" });
+  const [streamStats, setStreamStats] = useState<{
+    chars: number;
+    estimated: number;
+    completedQuestions: DraftQuestionPreview[];
+  }>({ chars: 0, estimated: 0, completedQuestions: [] });
   const [criticReport, setCriticReport] = useState<{ summary: string; passed: boolean; revisions: CriticRevision[] } | null>(null);
   const [completedQuiz, setCompletedQuiz] = useState<{ quiz: Quiz; trace: GenerationTrace } | null>(null);
 
@@ -147,7 +165,7 @@ export function CreateQuizForm({
       setStreamStats({
         chars: event.chars,
         estimated: event.estimatedQuestions,
-        preview: event.preview,
+        completedQuestions: event.completedQuestions ?? [],
       });
     } else if (event.type === "critic") {
       setCriticReport({
@@ -171,9 +189,10 @@ export function CreateQuizForm({
     setShowPipeline(true);
     setStages(INITIAL_STAGES);
     setOutlinePoints([]);
-    setStreamStats({ chars: 0, estimated: 0, preview: "" });
+    setStreamStats({ chars: 0, estimated: 0, completedQuestions: [] });
     setCriticReport(null);
     setCompletedQuiz(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
 
     try {
       const response = await fetch("/api/quizzes/generate-stream", {
@@ -212,6 +231,148 @@ export function CreateQuizForm({
       setError(caught instanceof Error ? caught.message : "生成失败，请稍后重试");
       setLoading(false);
     }
+  }
+
+  // 点击“开始 AI 出题”后直接切换到专属全宽进度视图，不再藏在表单下方
+  if (showPipeline) {
+    const progressPercent = completedQuiz
+      ? 100
+      : Math.min(95, Math.round((streamStats.estimated / Math.max(1, form.questionCount)) * 100));
+
+    return (
+      <section className="card agent-pipeline-panel dedicated" aria-live="polite">
+        <div className="panel-header">
+          <div>
+            <h2>
+              <Sparkles size={19} style={{ verticalAlign: "middle", marginRight: 7, color: "var(--primary)" }} />
+              {completedQuiz ? "出题已完成，请审核题目后发布" : loading ? "AI 正在为您智能出题…" : "出题未完成"}
+            </h2>
+            <p>
+              {completedQuiz
+                ? `共生成 ${completedQuiz.quiz.questions.length} 道题（总分 100 分）· 总耗时 ${(completedQuiz.trace.durationMs / 1000).toFixed(1)} 秒`
+                : loading
+                  ? "请稍候，下方会实时展示已梳理的知识点、正在编写的题目和质检结果"
+                  : "您可以返回检查讲义或题型设置后重新生成"}
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {!loading && !completedQuiz && (
+              <button type="button" className="btn btn-secondary" onClick={() => setShowPipeline(false)}>
+                <ArrowLeft size={16} />返回修改出题参数
+              </button>
+            )}
+            {completedQuiz && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => router.push(`/teacher/quizzes/${completedQuiz.quiz.id}/edit?created=1`)}
+              >
+                进入审核与编辑<ArrowRight size={16} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {error && <div className="error-box" role="alert" style={{ marginBottom: 14 }}>{error}</div>}
+
+        <div className="agent-stages-grid">
+          {stages.map((stage) => (
+            <div className={`agent-stage-card ${stage.status}`} key={stage.id}>
+              <div className="agent-stage-head">
+                {stage.status === "done"
+                  ? <CheckCircle2 size={17} className="stage-icon-done" />
+                  : stage.status === "running"
+                    ? <Loader2 size={17} className="spin stage-icon-run" />
+                    : <span className="stage-dot" />}
+                <strong>{stage.title}</strong>
+              </div>
+              <p className="agent-stage-desc">{stage.desc}</p>
+              <div className="agent-stage-msg">{stage.message}</div>
+            </div>
+          ))}
+        </div>
+
+        {outlinePoints.length > 0 && (
+          <div className="agent-detail-box">
+            <strong>本节课核心知识点</strong>
+            <div className="agent-chip-row">
+              {outlinePoints.map((kp) => <span className="badge badge-ai" key={kp}>{kp}</span>)}
+            </div>
+          </div>
+        )}
+
+        {(streamStats.chars > 0 || streamStats.completedQuestions.length > 0) && (
+          <div className="agent-detail-box">
+            <div className="agent-stream-header">
+              <strong>题目编写进度</strong>
+              <span>
+                {completedQuiz
+                  ? `已完成 ${completedQuiz.quiz.questions.length} / ${form.questionCount} 题`
+                  : `已生成约 ${streamStats.estimated} / ${form.questionCount} 题`}
+              </span>
+            </div>
+            <div className="progress-track" style={{ marginTop: 8 }}>
+              <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
+            </div>
+
+            {streamStats.completedQuestions.length > 0 ? (
+              <div className="draft-preview-list">
+                {streamStats.completedQuestions.map((item) => (
+                  <div className="draft-preview-card" key={item.index}>
+                    <div className="draft-preview-head">
+                      <span className="question-number" style={{ width: 24, height: 24, fontSize: 12 }}>{item.index}</span>
+                      <span className="badge badge-type">{getFriendlyTypeLabel(item.type)}</span>
+                      {item.knowledgePoint && <span className="badge badge-ai">{item.knowledgePoint}</span>}
+                    </div>
+                    <div className="draft-preview-stem">
+                      <RichText text={item.stem} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : loading ? (
+              <p className="muted" style={{ margin: "12px 0 0", fontSize: 13 }}>
+                <Loader2 size={14} className="spin" style={{ verticalAlign: "middle", marginRight: 6 }} />
+                正在构思第一道题目，请稍候…
+              </p>
+            ) : null}
+          </div>
+        )}
+
+        {criticReport && (
+          <div className="agent-detail-box critic-box">
+            <div className="agent-stream-header">
+              <strong><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 5 }} />AI 自动质检结果</strong>
+              <span className={`badge ${criticReport.revisions.length > 0 ? "badge-late" : "badge-published"}`}>
+                {criticReport.revisions.length > 0 ? `自动优化 / 提醒 ${criticReport.revisions.length} 处` : "全部通过"}
+              </span>
+            </div>
+            <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--muted)" }}>{criticReport.summary}</p>
+            {criticReport.revisions.length > 0 && (
+              <ul className="critic-revision-list">
+                {criticReport.revisions.map((rev, idx) => (
+                  <li key={idx}>
+                    <strong>第 {rev.questionIndex + 1} 题</strong>：{rev.issue} → <span>{rev.fixSummary}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {completedQuiz && (
+          <div className="pipeline-footer-cta">
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              onClick={() => router.push(`/teacher/quizzes/${completedQuiz.quiz.id}/edit?created=1`)}
+            >
+              进入审核与编辑（可逐题修改或发布）<ArrowRight size={18} />
+            </button>
+          </div>
+        )}
+      </section>
+    );
   }
 
   return (
@@ -277,7 +438,7 @@ export function CreateQuizForm({
                   <UploadCloud size={22} />
                   <div>
                     <strong>拖拽或点击上传教学课件</strong>
-                    <small>支持 PDF / PPT / PPTX / DOCX / Markdown / TXT（最大 10MB），自动抽取讲义要点</small>
+                    <small>支持 PDF / PPT / PPTX / DOCX / Markdown / TXT（最大 50MB），自动抽取讲义要点</small>
                   </div>
                 </div>
               )}
@@ -286,13 +447,13 @@ export function CreateQuizForm({
             <div className="field" style={{ marginTop: 14 }}>
               <label htmlFor="content">课堂内容或讲义要点<small>{form.sourceContent.length} / 12000</small></label>
               <textarea id="content" className="textarea" style={{ minHeight: 165 }} value={form.sourceContent} onChange={(event) => update("sourceContent", event.target.value)} placeholder="上传课件自动提取，或直接粘贴本节课的知识点、讲义摘要、代码示例与公式要点。" required minLength={10} maxLength={12000} />
-              <p className="help-text">支持自动识别公式与代码上下文，生成的题干与解析可使用 LaTeX 与代码块渲染。</p>
+              <p className="help-text">支持公式与代码内容识别，生成的题目与解析会自动清晰排版。</p>
             </div>
           </section>
 
           <section className="form-section">
             <h2 className="form-section-title"><span>2</span>希望怎样检测？</h2>
-            <div className="field"><div className="field-label">选择题型<small>至少选择一种（简答题支持 AI Rubric 语义评阅）</small></div><div className="type-options type-options-5">
+            <div className="field"><div className="field-label">选择题型<small>至少选择一种（简答题支持 AI 按点评分，教师可复核）</small></div><div className="type-options type-options-5">
               {(Object.keys(QUESTION_TYPE_LABELS) as QuestionType[]).map((type) => (
                 <div className="type-option" key={type}>
                   <input id={`type-${type}`} type="checkbox" checked={form.questionTypes.includes(type)} onChange={() => toggleType(type)} />
@@ -317,93 +478,17 @@ export function CreateQuizForm({
             <div className="summary-row"><span>题型</span><strong>{selectedTypes}</strong></div>
             <div style={{ marginTop: 20 }}>
               <button className="btn btn-primary btn-lg btn-block" disabled={loading || !form.sourceContent.trim() || !aiConfigured} type="submit">
-                {loading ? <Loader2 size={18} className="spin" /> : <WandSparkles size={18} />}
-                {loading ? "Agent 协同出题中…" : "启动 AI 协同出题"}
+                <WandSparkles size={18} />
+                开始 AI 出题
               </button>
             </div>
-            <p className="help-text" style={{ textAlign: "center" }}>流式展示规划 → 出题 → 审校 → 编排全过程</p>
+            <p className="help-text" style={{ textAlign: "center" }}>点击后将进入专属进度页，实时展示出题与质检过程</p>
           </div>
-          <div className={`notice ${aiConfigured ? "" : "warning"}`}><Info size={16} /><div>{aiConfigured ? "已连接大模型。系统采用 4 阶段流式 Agent 管线，内建独立 Critic 审校与 Zod 强校验，失败明确报错，绝不静默替换。" : "尚未配置大模型 API，暂时无法生成测验。请在 .env.local 中配置 AI_API_KEY、AI_BASE_URL 和 AI_MODEL，并重新启动服务。"}</div></div>
-          <div className="notice"><ShieldCheck size={16} /><div>简答题自动生成结构化 Rubric 采分点，学生提交后由 AI 逐点评分并标注置信度，教师可随时人工复核改分。</div></div>
-          <div className="notice"><Sparkles size={16} /><div>教师审核是必要环节。发布前可逐题「AI 换一题 / 调难 / 润色」。</div></div>
+          <div className={`notice ${aiConfigured ? "" : "warning"}`}><Info size={16} /><div>{aiConfigured ? "已连接大模型。系统会先梳理知识点、逐题编写、自动质检后再整理分值，失败时会明确提示。" : "尚未配置大模型 API，暂时无法生成测验。请在环境变量中配置模型密钥并重新启动服务。"}</div></div>
+          <div className="notice"><ShieldCheck size={16} /><div>简答题自动生成评分要点，学生提交后由 AI 按点初评并标注是否需要复核，教师可随时改分。</div></div>
+          <div className="notice"><Sparkles size={16} /><div>发布前可逐题「换一题 / 提高难度 / 降低难度 / 润色优化」。</div></div>
         </aside>
       </form>
-
-      {showPipeline && (
-        <section className="card agent-pipeline-panel" aria-live="polite">
-          <div className="panel-header">
-            <div>
-              <h2><Sparkles size={18} style={{ verticalAlign: "middle", marginRight: 6, color: "var(--primary)" }} />AI 多阶段协同出题工作流（SSE 实时流）</h2>
-              <p>{completedQuiz ? `全部流程已完成，总耗时 ${(completedQuiz.trace.durationMs / 1000).toFixed(1)} 秒 · 模型：${completedQuiz.trace.model}` : loading ? "正在实时执行多智能体规划、流式生成与独立审校…" : "流程已终止，请查看上方提示"}</p>
-            </div>
-            {completedQuiz && (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => router.push(`/teacher/quizzes/${completedQuiz.quiz.id}/edit?created=1`)}
-              >
-                进入审核编辑<ArrowRight size={16} />
-              </button>
-            )}
-          </div>
-
-          <div className="agent-stages-grid">
-            {stages.map((stage) => (
-              <div className={`agent-stage-card ${stage.status}`} key={stage.id}>
-                <div className="agent-stage-head">
-                  {stage.status === "done" ? <CheckCircle2 size={17} className="stage-icon-done" /> : stage.status === "running" ? <Loader2 size={17} className="spin stage-icon-run" /> : <span className="stage-dot" />}
-                  <strong>{stage.title}</strong>
-                </div>
-                <p className="agent-stage-desc">{stage.desc}</p>
-                <div className="agent-stage-msg">{stage.message}</div>
-              </div>
-            ))}
-          </div>
-
-          {outlinePoints.length > 0 && (
-            <div className="agent-detail-box">
-              <strong>抽取的核心知识点图谱：</strong>
-              <div className="agent-chip-row">
-                {outlinePoints.map((kp) => <span className="badge badge-ai" key={kp}>{kp}</span>)}
-              </div>
-            </div>
-          )}
-
-          {streamStats.chars > 0 && (
-            <div className="agent-detail-box">
-              <div className="agent-stream-header">
-                <strong>流式 JSON 生成进度</strong>
-                <span>已接收 {streamStats.chars} 字符 · 已识别约 {streamStats.estimated} / {form.questionCount} 题</span>
-              </div>
-              <div className="progress-track" style={{ marginTop: 8 }}>
-                <div className="progress-fill" style={{ width: `${Math.min(100, Math.round((streamStats.estimated / Math.max(1, form.questionCount)) * 100))}%` }} />
-              </div>
-              {streamStats.preview && <pre className="agent-stream-preview">{streamStats.preview}</pre>}
-            </div>
-          )}
-
-          {criticReport && (
-            <div className="agent-detail-box critic-box">
-              <div className="agent-stream-header">
-                <strong><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 5 }} />Critic 独立审校报告</strong>
-                <span className={`badge ${criticReport.revisions.length > 0 ? "badge-late" : "badge-published"}`}>
-                  {criticReport.revisions.length > 0 ? `自动优化 / 标记 ${criticReport.revisions.length} 处` : "全部通过"}
-                </span>
-              </div>
-              <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--muted)" }}>{criticReport.summary}</p>
-              {criticReport.revisions.length > 0 && (
-                <ul className="critic-revision-list">
-                  {criticReport.revisions.map((rev, idx) => (
-                    <li key={idx}>
-                      <strong>第 {rev.questionIndex + 1} 题</strong>：{rev.issue} → <span>{rev.fixSummary}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </section>
-      )}
     </div>
   );
 }

@@ -10,7 +10,7 @@ export type ExtractedFileResult = {
   text: string;
 };
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
 export const MAX_EXTRACTED_CHARS = 12000;
 
 function decodeXmlEntities(input: string): string {
@@ -233,7 +233,7 @@ export async function extractLectureFile(
     throw new Error("文件内容为空，请重新选择课件");
   }
   if (buffer.byteLength > MAX_UPLOAD_BYTES) {
-    throw new Error("文件大小超过 10MB 限制，请拆分或压缩后重试");
+    throw new Error("文件大小超过 50MB 限制，请拆分或压缩后重试");
   }
   const fileType = detectSupportedFileType(fileName);
   if (!fileType) {

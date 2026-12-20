@@ -55,9 +55,20 @@ export function AiDiagnosisPanel({
             {loading ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
             {diagnosis ? "刷新 AI 诊断" : "生成 AI 学情诊断"}
           </button>
-          <Link href={`/teacher/create?remedialFrom=${quizId}`} className="btn btn-primary btn-sm">
-            <Target size={14} />针对薄弱点生成巩固测验<ArrowRight size={13} />
-          </Link>
+          {submissionCount > 0 ? (
+            <Link href={`/teacher/create?remedialFrom=${quizId}`} className="btn btn-primary btn-sm">
+              <Target size={14} />针对薄弱点生成巩固测验<ArrowRight size={13} />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled
+              title="至少有 1 位学生提交作答后才能定位薄弱知识点"
+            >
+              <Target size={14} />针对薄弱点生成巩固测验<ArrowRight size={13} />
+            </button>
+          )}
         </div>
       </div>
 

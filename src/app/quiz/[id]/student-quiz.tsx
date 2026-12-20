@@ -57,7 +57,7 @@ export function StudentQuiz({ quiz, deadline }: { quiz: PublicQuiz; deadline: st
       <section className="student-hero">
         <span className="badge"><BookOpen size={13} />{quiz.courseName}</span>
         <h1>{quiz.title}</h1>
-        <p>{hasShortAnswer ? "包含客观题与简答题。提交后客观题即时判分，简答题由 AI 按采分点语义评阅并提供导师追问。" : "请独立完成作答。提交后系统会立即显示成绩、正确答案、解析与 AI 导师追问。"}</p>
+        <p>{hasShortAnswer ? "包含客观题与简答题。提交后客观题即时判分，简答题由 AI 按评分要点初评并提供错题辅导。" : "请独立完成作答。提交后系统会立即显示成绩、正确答案、解析与 AI 错题辅导。"}</p>
         <div className="student-meta"><span><FileText size={14} />{quiz.questions.length} 道题 · 100 分</span><span><Clock3 size={14} />限时 {quiz.durationMinutes} 分钟</span>{deadline && <Countdown deadline={deadline} />}</div>
       </section>
       <section className="card student-info" aria-label="作答人信息">
@@ -114,7 +114,7 @@ function QuestionAnswer({ question, value, onOptionChange, onTextChange }: {
           aria-label="简答题作答"
         />
         <div className="short-answer-hint">
-          <span><Sparkles size={13} style={{ verticalAlign: "middle", marginRight: 4 }} />提交后由 AI 按 Rubric 采分点语义评阅，教师可复核</span>
+          <span><Sparkles size={13} style={{ verticalAlign: "middle", marginRight: 4 }} />提交后由 AI 按评分要点初评，教师可复核</span>
           <span>{text.length} / 2000</span>
         </div>
       </div>

@@ -84,7 +84,7 @@ export function StudentTutor({
                 return updated;
               });
             } else if (payload.type === "error") {
-              throw new Error(payload.message || "AI 导师暂时不可用");
+              throw new Error(payload.message || "AI 辅导助手暂时不可用");
             }
           } catch (inner) {
             if (inner instanceof Error && inner.message && !inner.message.includes("JSON")) {
@@ -94,7 +94,7 @@ export function StudentTutor({
         }
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "AI 导师暂时不可用");
+      setError(caught instanceof Error ? caught.message : "AI 辅导助手暂时不可用");
       setMessages((current) => {
         const last = current[current.length - 1];
         return last?.role === "assistant" && !last.content ? current.slice(0, -1) : current;
@@ -112,7 +112,7 @@ export function StudentTutor({
         onClick={() => setOpen((v) => !v)}
       >
         <Sparkles size={14} />
-        {open ? "收起 AI 错题导师" : isCorrect ? "向 AI 导师拓展追问" : "向 AI 导师追问这题"}
+        {open ? "收起错题辅导" : isCorrect ? "向 AI 拓展追问" : "向 AI 追问这题"}
       </button>
 
       {open && (

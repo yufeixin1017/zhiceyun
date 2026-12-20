@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { applyCriticRevisions, buildBloomDistribution, estimateStreamedQuestions } from "./ai-agent";
+import { applyCriticRevisions, buildBloomDistribution, estimateStreamedQuestions, extractCompletedDraftQuestions } from "./ai-agent";
 import { normalizeAiQuestions } from "./ai-generator";
 import type { GenerateQuizRequest, Question } from "./domain";
 
@@ -8,6 +8,16 @@ describe("AI multi-stage agent helpers", () => {
   it("estimates streamed question count accurately from partial JSON", () => {
     assert.equal(estimateStreamedQuestions('{"questions": [{"stem": "q1"'), 1);
     assert.equal(estimateStreamedQuestions('{"questions": [{"stem": "q1"},{"stem":"q2"}'), 2);
+  });
+
+  it("extracts readable completed question previews from partial streamed JSON", () => {
+    const partial = '{"questions":[{"type":"single_choice","stem":"什么是 SDN 控制转发分离？","knowledgePoint":"SDN 架构"},{"type":"true_false","stem":"未闭合的题干';
+    const previews = extractCompletedDraftQuestions(partial);
+    assert.equal(previews.length, 1);
+    assert.equal(previews[0].index, 1);
+    assert.equal(previews[0].type, "single_choice");
+    assert.equal(previews[0].stem, "什么是 SDN 控制转发分离？");
+    assert.equal(previews[0].knowledgePoint, "SDN 架构");
   });
 
   it("normalizes short_answer questions with rubric totaling exact question score", () => {

@@ -57,7 +57,7 @@ export function TeacherReviewPanel({
     <div className={`review-panel ${detail.confidence === "low" && !detail.teacherReviewed ? "needs-review" : ""}`}>
       <div className="review-panel-head">
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <strong style={{ fontSize: 13 }}>AI Rubric 评阅与教师复核</strong>
+          <strong style={{ fontSize: 13 }}>简答题 AI 评分与教师复核</strong>
           {detail.confidence && (
             <span className={`badge ${detail.confidence === "low" ? "badge-late" : detail.confidence === "high" ? "badge-published" : "badge-type"}`}>
               {detail.confidence === "low" && <ShieldAlert size={12} />}

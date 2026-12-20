@@ -48,7 +48,7 @@ export default async function StudentSubmissionPage({ params }: {
           <div className="card stat-card"><div className="stat-card-icon green"><Clock3 size={21} /></div><div><div className="stat-card-label">提交时间</div><div style={{ fontSize: 14, fontWeight: 650 }}>{formatDate(submission.submittedAt)}</div></div></div>
         </section>
 
-        <div className="panel-header"><div><h2>逐题答案、AI 评阅与人工复核</h2><p>简答题展示 Rubric 采分点与置信度，支持教师改分并即时重算总分</p></div></div>
+        <div className="panel-header"><div><h2>逐题答案、AI 评分与人工复核</h2><p>简答题展示评分要点与置信度，支持教师改分并即时重算总分</p></div></div>
         {quiz.questions.map((question, index) => {
           const fallback = grade.results.find((item) => item.questionId === question.id)!;
           const stored = submission.answerDetails?.[question.id];

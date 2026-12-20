@@ -3,7 +3,7 @@ import { getCurrentTeacher } from "@/lib/auth";
 import { extractLectureFile } from "@/lib/file-extractor";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const teacher = await getCurrentTeacher();
