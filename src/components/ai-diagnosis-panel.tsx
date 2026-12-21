@@ -76,7 +76,7 @@ export function AiDiagnosisPanel({
 
       {!diagnosis ? (
         <div className="diagnosis-empty">
-          <p>{submissionCount > 0 ? "点击右上角「生成 AI 学情诊断」，立即提炼本节课共性误区与讲评方案。" : "待有学生提交作答后即可生成班级学情诊断报告。"}</p>
+          <p>{submissionCount > 0 ? "点击「生成 AI 学情诊断」，查看班级共性误区与讲评建议。" : "有学生提交作答后可生成诊断报告。"}</p>
         </div>
       ) : (
         <div className="diagnosis-body">

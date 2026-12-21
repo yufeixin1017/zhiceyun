@@ -26,7 +26,7 @@ export default async function TeacherDashboard() {
       <AppHeader />
       <main className="page-container">
         <div className="page-heading">
-          <div><h1>{getBeijingGreeting()}，{teacher.name}老师</h1><p>从一节课堂内容开始，快速获得真实的学习反馈。</p></div>
+          <div><h1>{getBeijingGreeting()}，{teacher.name}老师</h1><p>管理随堂测验并查看班级作答反馈。</p></div>
           <Link href="/teacher/create" className="btn btn-primary"><Plus size={17} />创建随堂测验</Link>
         </div>
         <section className="stats-grid" aria-label="测验概览">
@@ -36,7 +36,7 @@ export default async function TeacherDashboard() {
           <div className="card stat-card"><div className="stat-card-icon green"><BarChart3 size={21} /></div><div><div className="stat-card-label">平均得分率</div><div className="stat-card-value">{average}<small>%</small></div></div></div>
         </section>
         <section className="card panel">
-          <div className="panel-header"><div><h2>我的测验</h2><p>管理草稿、发布内容并查看学生作答</p></div>{quizzes.length > 0 && <Link href="/teacher/create" className="btn btn-secondary btn-sm"><Plus size={14} />新建</Link>}</div>
+          <div className="panel-header"><div><h2>我的测验</h2><p>管理草稿、发布内容并查看学生作答</p></div></div>
           {quizRows.length === 0 ? (
             <div className="empty-state">
               <div className="empty-icon"><FilePlus2 size={30} /></div>

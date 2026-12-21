@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Check,
   ChevronDown,
-  CirclePlus,
   Eye,
   Loader2,
   Plus,
@@ -60,22 +59,6 @@ function AutoResizeTextarea({
       placeholder={placeholder}
     />
   );
-}
-
-function newQuestion(): Question {
-  return {
-    id: crypto.randomUUID(),
-    type: "single_choice",
-    stem: "",
-    options: [
-      { id: "A", text: "" }, { id: "B", text: "" }, { id: "C", text: "" }, { id: "D", text: "" },
-    ],
-    answer: ["A"],
-    explanation: "暂无解析",
-    knowledgePoint: "课堂重点",
-    bloomLevel: "understand",
-    score: 0,
-  };
 }
 
 export function QuizEditor({ initialQuiz }: { initialQuiz: Quiz }) {
@@ -134,11 +117,6 @@ export function QuizEditor({ initialQuiz }: { initialQuiz: Quiz }) {
         ...(question.rubric?.length ? { rubric: rebalanceRubric(question.rubric, targetScore) } : {}),
       };
     });
-  }
-
-  function addQuestion() {
-    if (quiz.questions.length >= 10) { setError("随堂测验最多设置 10 道题"); return; }
-    setQuiz({ ...quiz, questions: applyScores([...quiz.questions, newQuestion()]) });
   }
 
   function removeQuestion(id: string) {
@@ -252,7 +230,6 @@ export function QuizEditor({ initialQuiz }: { initialQuiz: Quiz }) {
           />
         ))}
       </section>
-      <button className="add-question" type="button" onClick={addQuestion}><CirclePlus size={17} style={{ verticalAlign: "middle", marginRight: 7 }} />添加一道题（自动重新分配分值与评分要点）</button>
     </div>
   );
 }
@@ -527,7 +504,7 @@ function QuestionEditor({
             <input id={`kp-${question.id}`} className="input" value={question.knowledgePoint} onChange={(event) => onChange({ knowledgePoint: event.target.value })} />
           </div>
           <div className="field" style={{ margin: 0 }}>
-            <label htmlFor={`explanation-${question.id}`}>答案解析<small>自动展开显示完整内容</small></label>
+            <label htmlFor={`explanation-${question.id}`}>答案解析</label>
             <AutoResizeTextarea
               id={`explanation-${question.id}`}
               minHeight={68}

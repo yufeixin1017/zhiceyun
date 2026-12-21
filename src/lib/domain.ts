@@ -135,7 +135,7 @@ export const quizSchema = z.object({
   title: z.string().trim().min(2).max(120),
   courseName: z.string().trim().min(1).max(100),
   topic: z.string().trim().min(1).max(200),
-  sourceContent: z.string().trim().min(10).max(12000),
+  sourceContent: z.string().trim().min(10).max(30000),
   difficulty: difficultySchema,
   durationMinutes: z.number().int().min(1).max(120),
   status: quizStatusSchema,
@@ -151,7 +151,7 @@ export const generateQuizRequestSchema = z
   .object({
     courseName: z.string().trim().min(1, "请填写课程名称").max(100),
     topic: z.string().trim().min(1, "请填写本节课主题").max(200),
-    sourceContent: z.string().trim().min(10, "请至少输入 10 个字的课堂内容").max(12000),
+    sourceContent: z.string().trim().min(10, "请至少输入 10 个字的课堂内容").max(30000),
     questionCount: z.number().int().min(3).max(10),
     questionTypes: z.array(questionTypeSchema).min(1, "请至少选择一种题型"),
     difficulty: difficultySchema,

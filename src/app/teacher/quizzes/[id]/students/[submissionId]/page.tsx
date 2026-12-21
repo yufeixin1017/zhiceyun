@@ -66,6 +66,33 @@ export default async function StudentSubmissionPage({ params }: {
                 </span>
               </div>
               <div className="analysis-question-stem"><RichText text={question.stem} /></div>
+              {question.options.length > 0 && (
+                <div className="result-option-list">
+                  {question.options.map((opt) => {
+                    const isAnswer = question.answer.includes(opt.id);
+                    const isPicked = studentAnswer.includes(opt.id);
+                    const itemClass = isAnswer
+                      ? "result-option-item is-correct"
+                      : isPicked
+                        ? "result-option-item is-wrong-picked"
+                        : "result-option-item";
+                    return (
+                      <div className={itemClass} key={opt.id}>
+                        <span className="result-option-id">{opt.id}</span>
+                        <div className="result-option-text"><RichText text={opt.text} inline /></div>
+                        <div className="result-option-tags">
+                          {isAnswer && <span className="badge badge-published">正确答案</span>}
+                          {isPicked && (
+                            <span className={`badge ${isAnswer ? "badge-type" : "badge-late"}`}>
+                              学生所选
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
               <div className="result-answer-grid">
                 <div className="result-answer"><span>学生答案</span><RichText text={getStudentAnswerLabel(question.type, studentAnswer)} /></div>
                 <div className="result-answer"><span>{question.type === "short_answer" ? "参考答案" : "正确答案"}</span><RichText text={getAnswerLabel(question.type, question.answer)} /></div>

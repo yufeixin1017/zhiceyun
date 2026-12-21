@@ -57,7 +57,7 @@ export function StudentQuiz({ quiz, deadline }: { quiz: PublicQuiz; deadline: st
       <section className="student-hero">
         <span className="badge"><BookOpen size={13} />{quiz.courseName}</span>
         <h1>{quiz.title}</h1>
-        <p>{hasShortAnswer ? "包含客观题与简答题。提交后客观题即时判分，简答题由 AI 按评分要点初评并提供错题辅导。" : "请独立完成作答。提交后系统会立即显示成绩、正确答案、解析与 AI 错题辅导。"}</p>
+        <p>{hasShortAnswer ? "客观题提交后即时出分，简答题由 AI 按要点初评。" : "提交后立即显示成绩与解析。"}</p>
         <div className="student-meta"><span><FileText size={14} />{quiz.questions.length} 道题 · 100 分</span><span><Clock3 size={14} />限时 {quiz.durationMinutes} 分钟</span>{deadline && <Countdown deadline={deadline} />}</div>
       </section>
       <section className="card student-info" aria-label="作答人信息">

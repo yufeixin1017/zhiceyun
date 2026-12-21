@@ -229,7 +229,7 @@ async function runOutlineStage(request: GenerateQuizRequest): Promise<OutlineRes
 允许题型：${request.questionTypes.join("、")}
 讲义内容：
 """
-${request.sourceContent.slice(0, 6000)}
+${request.sourceContent.slice(0, 14000)}
 """
 请仅输出 JSON：
 {
@@ -348,7 +348,7 @@ async function runCriticStage(request: GenerateQuizRequest, questions: Question[
 
 原讲义摘要：
 """
-${request.sourceContent.slice(0, 4000)}
+${request.sourceContent.slice(0, 8000)}
 """
 
 待审校题目列表（index 从 0 开始）：
@@ -527,7 +527,7 @@ export async function assistQuestionWithAi(
 
 参考讲义片段：
 """
-${quiz.sourceContent.slice(0, 4000)}
+${quiz.sourceContent.slice(0, 6000)}
 """
 ${otherQuestionsSummary ? `\n本卷其他已有题目（用于避免撞题）：\n${otherQuestionsSummary}\n` : ""}
 原题 JSON：

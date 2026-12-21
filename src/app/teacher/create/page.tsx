@@ -60,12 +60,6 @@ export default async function CreateQuizPage({
       <AppHeader />
       <main className="page-container">
         <div className="breadcrumb"><Link href="/teacher">测验工作台</Link><ChevronRight size={13} /><span>创建测验</span></div>
-        <div className="page-heading">
-          <div>
-            <h1>{remedialNotice ? "生成薄弱点巩固测验" : "创建一份随堂测验"}</h1>
-            <p>{remedialNotice ? "已自动带入上一次测验的薄弱知识点与典型误区，形成「测 → 诊 → 练」闭环。" : "粘贴讲义或拖拽上传 PPT / PPTX / PDF / DOCX 课件，AI 自动完成梳理知识点、出题与质检审校。"}</p>
-          </div>
-        </div>
         <CreateQuizForm initialPrefill={initialPrefill} remedialNotice={remedialNotice} />
       </main>
     </>

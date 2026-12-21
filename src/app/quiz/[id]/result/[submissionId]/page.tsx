@@ -33,8 +33,8 @@ export default async function SubmissionResultPage({ params }: { params: Promise
       </section>
       <div className="page-heading" style={{ marginTop: 28 }}>
         <div>
-          <h1 style={{ fontSize: 21 }}>逐题回顾与 AI 错题辅导</h1>
-          <p>对照正确答案、得分要点与解析，还可以随时向 AI 错题辅导助手追问。</p>
+          <h1 style={{ fontSize: 21 }}>逐题回顾</h1>
+          <p>对照正确答案与解析，遇到疑问可展开向 AI 追问。</p>
         </div>
         <span className="badge badge-published"><CheckCircle2 size={14} />已完成</span>
       </div>
@@ -62,6 +62,34 @@ export default async function SubmissionResultPage({ params }: { params: Promise
             </div>
 
             <div className="student-question-stem"><RichText text={question.stem} /></div>
+
+            {question.options.length > 0 && (
+              <div className="result-option-list">
+                {question.options.map((opt) => {
+                  const isAnswer = question.answer.includes(opt.id);
+                  const isPicked = studentAnswer.includes(opt.id);
+                  const itemClass = isAnswer
+                    ? "result-option-item is-correct"
+                    : isPicked
+                      ? "result-option-item is-wrong-picked"
+                      : "result-option-item";
+                  return (
+                    <div className={itemClass} key={opt.id}>
+                      <span className="result-option-id">{opt.id}</span>
+                      <div className="result-option-text"><RichText text={opt.text} inline /></div>
+                      <div className="result-option-tags">
+                        {isAnswer && <span className="badge badge-published">正确答案</span>}
+                        {isPicked && (
+                          <span className={`badge ${isAnswer ? "badge-type" : "badge-late"}`}>
+                            你的选择
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="result-answer-grid">
               <div className="result-answer">
@@ -113,7 +141,7 @@ export default async function SubmissionResultPage({ params }: { params: Promise
           </article>
         );
       })}
-      <div className="completion-note"><CheckCircle2 size={16} /><span>本次作答已完成，如有疑问可在上方展开 AI 错题辅导助手继续追问。</span></div>
+      <div className="completion-note"><CheckCircle2 size={16} /><span>本次作答已完成。</span></div>
     </main>
   );
 }

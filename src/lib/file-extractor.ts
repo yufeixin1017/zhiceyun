@@ -11,7 +11,7 @@ export type ExtractedFileResult = {
 };
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
-export const MAX_EXTRACTED_CHARS = 12000;
+export const MAX_EXTRACTED_CHARS = 30000;
 
 function decodeXmlEntities(input: string): string {
   return input

@@ -16,7 +16,7 @@ export function SharePanel({ quizId, title, shareBaseUrl, needsPublicUrl }: {
     <section className="card share-panel share-panel-compact">
       <div>
         <h3>测验已发布，开启投屏让学生扫码作答</h3>
-        <p>{title} · 点击下方按钮进入全屏大屏，学生手机扫码即可直接作答，无需注册或安装应用</p>
+        <p>{title} · 点击开启大屏，学生手机扫码即可作答</p>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <Link className="btn btn-primary btn-lg" href={`/teacher/quizzes/${quizId}/live`}>
             <MonitorPlay size={18} />开启课堂投屏（大屏扫码）

@@ -195,7 +195,7 @@ export default async function QuizResultsPage({ params }: { params: Promise<{ id
           <div className="panel-header"><div><h2>题目与标准答案</h2><p>点击任意题目，直接展开作答分布和对应学生名单</p></div></div>
           <div className="question-accordion-list">
             {quiz.questions.map((question, index) => (
-              <details className="question-accordion" key={question.id} open={index === 0}>
+              <details className="question-accordion" key={question.id}>
                 <summary className="question-summary">
                   <span>
                     {index + 1}. [{QUESTION_TYPE_LABELS[question.type]}]{" "}

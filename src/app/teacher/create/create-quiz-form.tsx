@@ -240,7 +240,13 @@ export function CreateQuizForm({
       : Math.min(95, Math.round((streamStats.estimated / Math.max(1, form.questionCount)) * 100));
 
     return (
-      <section className="card agent-pipeline-panel dedicated" aria-live="polite">
+      <>
+        <div className="page-heading">
+          <div>
+            <h1>{completedQuiz ? "出题完成" : loading ? "正在生成测验" : "出题未完成"}</h1>
+          </div>
+        </div>
+        <section className="card agent-pipeline-panel dedicated" aria-live="polite">
         <div className="panel-header">
           <div>
             <h2>
@@ -372,11 +378,18 @@ export function CreateQuizForm({
           </div>
         )}
       </section>
+      </>
     );
   }
 
   return (
     <div>
+      <div className="page-heading">
+        <div>
+          <h1>{remedialNotice ? "生成薄弱点巩固测验" : "创建一份随堂测验"}</h1>
+          <p>{remedialNotice ? "已带入薄弱知识点与典型误区。" : "上传课件或粘贴讲义要点，设置题型与时长后开始出题。"}</p>
+        </div>
+      </div>
       {remedialNotice && (
         <div className="remedial-banner">
           <Target size={18} />
@@ -430,7 +443,7 @@ export function CreateQuizForm({
                   <FileUp size={20} />
                   <div>
                     <strong>已导入：{uploadMeta.fileName}</strong>
-                    <small>提取 {uploadMeta.charCount} 字 · 约 {uploadMeta.sectionCount} 页/节{uploadMeta.truncated ? "（已自动截取前 12000 字）" : ""}，点击可重新上传</small>
+                    <small>提取 {uploadMeta.charCount} 字 · 约 {uploadMeta.sectionCount} 页/节{uploadMeta.truncated ? "（已截取前 30000 字）" : ""}，点击可重新上传</small>
                   </div>
                 </div>
               ) : (
@@ -445,9 +458,9 @@ export function CreateQuizForm({
             </div>
 
             <div className="field" style={{ marginTop: 14 }}>
-              <label htmlFor="content">课堂内容或讲义要点<small>{form.sourceContent.length} / 12000</small></label>
-              <textarea id="content" className="textarea" style={{ minHeight: 165 }} value={form.sourceContent} onChange={(event) => update("sourceContent", event.target.value)} placeholder="上传课件自动提取，或直接粘贴本节课的知识点、讲义摘要、代码示例与公式要点。" required minLength={10} maxLength={12000} />
-              <p className="help-text">支持公式与代码内容识别，生成的题目与解析会自动清晰排版。</p>
+              <label htmlFor="content">课堂内容或讲义要点<small>{form.sourceContent.length} / 30000</small></label>
+              <textarea id="content" className="textarea" style={{ minHeight: 165 }} value={form.sourceContent} onChange={(event) => update("sourceContent", event.target.value)} placeholder="上传课件自动提取，或直接粘贴讲义要点、代码示例与公式。" required minLength={10} maxLength={30000} />
+              <p className="help-text">支持识别公式与代码。</p>
             </div>
           </section>
 
@@ -482,11 +495,11 @@ export function CreateQuizForm({
                 开始 AI 出题
               </button>
             </div>
-            <p className="help-text" style={{ textAlign: "center" }}>点击后将进入专属进度页，实时展示出题与质检过程</p>
+            <p className="help-text" style={{ textAlign: "center" }}>提交后实时展示出题进度</p>
           </div>
-          <div className={`notice ${aiConfigured ? "" : "warning"}`}><Info size={16} /><div>{aiConfigured ? "已连接大模型。系统会先梳理知识点、逐题编写、自动质检后再整理分值，失败时会明确提示。" : "尚未配置大模型 API，暂时无法生成测验。请在环境变量中配置模型密钥并重新启动服务。"}</div></div>
-          <div className="notice"><ShieldCheck size={16} /><div>简答题自动生成评分要点，学生提交后由 AI 按点初评并标注是否需要复核，教师可随时改分。</div></div>
-          <div className="notice"><Sparkles size={16} /><div>发布前可逐题「换一题 / 提高难度 / 降低难度 / 润色优化」。</div></div>
+          <div className={`notice ${aiConfigured ? "" : "warning"}`}><Info size={16} /><div>{aiConfigured ? "已连接大模型服务，生成失败时会明确提示。" : "尚未配置大模型 API，请在环境变量中配置模型密钥并重启服务。"}</div></div>
+          <div className="notice"><ShieldCheck size={16} /><div>简答题按评分要点初评，教师可复核改分。</div></div>
+          <div className="notice"><Sparkles size={16} /><div>发布前可逐题换题、调难或润色。</div></div>
         </aside>
       </form>
     </div>
