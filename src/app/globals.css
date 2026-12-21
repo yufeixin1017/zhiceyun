@@ -74,6 +74,7 @@ button:disabled { cursor: not-allowed; opacity: .58; }
 .badge-type { color: #5658bf; background: var(--primary-soft); }
 .badge-ai { color: #5658bf; background: #efefff; border: 1px solid #dedfff; }
 .badge-late { color: #9a5b16; background: #fff1e0; }
+.badge-danger { color: var(--danger); background: var(--danger-soft); }
 
 .hero { overflow: hidden; position: relative; background: radial-gradient(circle at 85% 20%, #e5e6ff 0, transparent 31%), radial-gradient(circle at 5% 90%, #e5f7f3 0, transparent 26%), #fafbff; }
 .hero:before { content: ""; position: absolute; inset: 0; opacity: .2; pointer-events: none; background-image: linear-gradient(#a9afd0 1px, transparent 1px), linear-gradient(90deg, #a9afd0 1px, transparent 1px); background-size: 48px 48px; mask-image: linear-gradient(to bottom, black, transparent 75%); }

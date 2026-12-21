@@ -80,8 +80,8 @@ export default async function SubmissionResultPage({ params }: { params: Promise
                       <div className="result-option-tags">
                         {isAnswer && <span className="badge badge-published">正确答案</span>}
                         {isPicked && (
-                          <span className={`badge ${isAnswer ? "badge-type" : "badge-late"}`}>
-                            你的选择
+                          <span className={`badge ${isAnswer ? "badge-type" : "badge-danger"}`}>
+                            {isAnswer ? "你的选择" : "你的选择（错误）"}
                           </span>
                         )}
                       </div>

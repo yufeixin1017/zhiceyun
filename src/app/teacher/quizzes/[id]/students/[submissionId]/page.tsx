@@ -83,8 +83,8 @@ export default async function StudentSubmissionPage({ params }: {
                         <div className="result-option-tags">
                           {isAnswer && <span className="badge badge-published">正确答案</span>}
                           {isPicked && (
-                            <span className={`badge ${isAnswer ? "badge-type" : "badge-late"}`}>
-                              学生所选
+                            <span className={`badge ${isAnswer ? "badge-type" : "badge-danger"}`}>
+                              {isAnswer ? "学生所选" : "学生所选（错误）"}
                             </span>
                           )}
                         </div>
