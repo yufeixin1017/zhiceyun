@@ -65,9 +65,11 @@ function getFriendlyTypeLabel(rawType: string): string {
 export function CreateQuizForm({
   initialPrefill,
   remedialNotice,
+  initialAiConfigured = false,
 }: {
   initialPrefill?: Partial<GenerateQuizRequest>;
   remedialNotice?: { sourceTitle: string; weakPoints: string[] };
+  initialAiConfigured?: boolean;
 }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -76,7 +78,7 @@ export function CreateQuizForm({
     ...EMPTY_GENERATION_REQUEST,
     ...initialPrefill,
   });
-  const [aiConfigured, setAiConfigured] = useState(false);
+  const [aiConfigured, setAiConfigured] = useState(initialAiConfigured);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [uploadMeta, setUploadMeta] = useState<{ fileName: string; charCount: number; sectionCount: number; truncated: boolean } | null>(null);
@@ -98,7 +100,9 @@ export function CreateQuizForm({
   useEffect(() => {
     fetch("/api/config").then((response) => response.json()).then((config: { aiConfigured: boolean }) => {
       setAiConfigured(config.aiConfigured);
-    }).catch(() => setAiConfigured(false));
+    }).catch(() => {
+      // 保留服务端注入的初始状态，避免隧道瞬时抖动导致误报禁用
+    });
   }, []);
 
   const selectedTypes = useMemo(

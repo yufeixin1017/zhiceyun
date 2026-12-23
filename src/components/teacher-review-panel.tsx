@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, PenLine, ShieldAlert } from "lucide-react";
 import { CONFIDENCE_LABELS } from "@/lib/domain";
 import type { AnswerDetail } from "@/lib/domain";
+import { RichText } from "./rich-text";
 
 export function TeacherReviewPanel({
   quizId,
@@ -85,8 +86,8 @@ export function TeacherReviewPanel({
           {detail.rubricDetails.map((item, idx) => (
             <div className={`rubric-detail-item ${item.met ? "met" : "missed"}`} key={idx}>
               <div>
-                <strong>{item.point}</strong>
-                <p>{item.comment}</p>
+                <strong><RichText text={item.point} inline /></strong>
+                <p><RichText text={item.comment} inline /></p>
               </div>
               <span className="rubric-score-pill">{item.earnedScore} / {item.maxScore}</span>
             </div>

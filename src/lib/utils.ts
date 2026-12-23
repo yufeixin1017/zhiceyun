@@ -51,6 +51,20 @@ export function getStudentAnswerLabel(type: QuestionType, answer: string[]): str
   return getAnswerLabel(type, answer);
 }
 
+export function toPlainPreview(text: string, maxLength = 42): string {
+  const cleaned = text
+    .replace(/```[a-zA-Z0-9_+#-]*\n?([\s\S]*?)```/g, " $1 ")
+    .replace(/`([^`\n]+)`/g, "$1")
+    .replace(/\$\$([\s\S]+?)\$\$/g, "$1")
+    .replace(/\$([^$\n]+?)\$/g, "$1")
+    .replace(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g, "$1$2")
+    .replace(/\*\*([^*]+?)\*\*/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned.length <= maxLength) return cleaned;
+  return `${cleaned.slice(0, maxLength).trimEnd()}…`;
+}
+
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(" ");
 }

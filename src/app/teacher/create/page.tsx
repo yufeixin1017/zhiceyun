@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { CreateQuizForm } from "./create-quiz-form";
 import { requireTeacher } from "@/lib/auth";
+import { isAiConfigured } from "@/lib/ai-generator";
 import { getQuizAnalytics } from "@/lib/analytics";
 import { getTeacherQuiz, listSubmissions } from "@/lib/store";
 import type { GenerateQuizRequest } from "@/lib/domain";
@@ -60,7 +61,11 @@ export default async function CreateQuizPage({
       <AppHeader />
       <main className="page-container">
         <div className="breadcrumb"><Link href="/teacher">测验工作台</Link><ChevronRight size={13} /><span>创建测验</span></div>
-        <CreateQuizForm initialPrefill={initialPrefill} remedialNotice={remedialNotice} />
+        <CreateQuizForm
+          initialPrefill={initialPrefill}
+          remedialNotice={remedialNotice}
+          initialAiConfigured={isAiConfigured()}
+        />
       </main>
     </>
   );

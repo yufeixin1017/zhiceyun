@@ -107,8 +107,8 @@ export default async function SubmissionResultPage({ params }: { params: Promise
                 {stored.rubricDetails.map((item, idx) => (
                   <div className={`rubric-detail-item ${item.met ? "met" : "missed"}`} key={idx}>
                     <div>
-                      <strong>{item.point}</strong>
-                      <p>{item.comment}</p>
+                      <strong><RichText text={item.point} inline /></strong>
+                      <p><RichText text={item.comment} inline /></p>
                     </div>
                     <span className="rubric-score-pill">{item.earnedScore} / {item.maxScore}</span>
                   </div>

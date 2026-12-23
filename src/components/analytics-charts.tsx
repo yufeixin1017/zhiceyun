@@ -109,8 +109,8 @@ export function KnowledgeRadarChart({
     );
   }
 
-  const cx = 180;
-  const cy = 128;
+  const cx = 220;
+  const cy = 136;
   const radius = 84;
   const count = stats.length;
   const angleStep = (Math.PI * 2) / count;
@@ -140,7 +140,7 @@ export function KnowledgeRadarChart({
 
   return (
     <div className="chart-wrap">
-      <svg viewBox="0 0 360 256" className="svg-chart" role="img" aria-label="知识点掌握度雷达图">
+      <svg viewBox="0 0 440 272" className="svg-chart" role="img" aria-label="知识点掌握度雷达图">
         {[0.25, 0.5, 0.75, 1].map((level) => (
           <polygon
             key={level}
@@ -163,8 +163,8 @@ export function KnowledgeRadarChart({
         {stats.map((kp, i) => {
           const outer = pointAt(i, 1);
           const labelPos = pointAt(i, 1.24);
-          const shortLabel = kp.knowledgePoint.length > 7
-            ? `${kp.knowledgePoint.slice(0, 7)}…`
+          const shortLabel = kp.knowledgePoint.length > 11
+            ? `${kp.knowledgePoint.slice(0, 11)}…`
             : kp.knowledgePoint;
           return (
             <g key={kp.knowledgePoint}>

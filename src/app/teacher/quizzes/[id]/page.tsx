@@ -27,7 +27,7 @@ import { getQuizAnalytics } from "@/lib/analytics";
 import { BLOOM_LEVEL_LABELS, CONFIDENCE_LABELS, QUESTION_TYPE_LABELS } from "@/lib/domain";
 import { getTeacherQuiz, listSubmissions } from "@/lib/store";
 import { requireTeacher } from "@/lib/auth";
-import { formatDate } from "@/lib/utils";
+import { formatDate, toPlainPreview } from "@/lib/utils";
 import { buildShareBaseUrl, getLanAddresses } from "@/lib/share-url";
 
 export const metadata: Metadata = { title: "测验结果与学情统计" };
@@ -130,7 +130,7 @@ export default async function QuizResultsPage({ params }: { params: Promise<{ id
                   <div key={question.id}>
                     <div className="performance-row-top">
                       <Link href={`/teacher/quizzes/${quiz.id}/questions/${question.id}`} title="查看本题作答分布与学生名单">
-                        {index + 1}. [{QUESTION_TYPE_LABELS[question.type]}] {question.stem.replace(/\s+/g, " ").slice(0, 42)}
+                        {index + 1}. [{QUESTION_TYPE_LABELS[question.type]}] {toPlainPreview(question.stem, 42)}
                       </Link>
                       <strong>{analytics.count ? `${rate}%` : "—"}</strong>
                     </div>
@@ -200,7 +200,7 @@ export default async function QuizResultsPage({ params }: { params: Promise<{ id
                   <span>
                     {index + 1}. [{QUESTION_TYPE_LABELS[question.type]}]{" "}
                     {question.bloomLevel ? `[${BLOOM_LEVEL_LABELS[question.bloomLevel]}] ` : ""}
-                    {question.stem.replace(/\s+/g, " ").slice(0, 72)}
+                    {toPlainPreview(question.stem, 72)}
                   </span>
                   <strong>{question.type === "true_false" ? (question.answer[0] === "true" ? "正确" : "错误") : question.type === "short_answer" ? "按点智能评分" : question.answer.join("、")} · {question.score} 分</strong>
                 </summary>
