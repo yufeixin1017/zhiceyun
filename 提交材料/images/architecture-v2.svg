@@ -1,0 +1,323 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 920" width="1600" height="920">
+  <defs>
+    <style>
+      text { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+      .mono { font-family: "Menlo", "SF Mono", monospace; }
+      .title { font-size: 32px; font-weight: 700; fill: #182238; }
+      .subtitle { font-size: 15px; fill: #5E6B84; }
+      .zone-label { font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+      .box-title { font-size: 16px; font-weight: 700; fill: #1E2942; }
+      .box-desc { font-size: 12.5px; fill: #4E5B74; }
+      .badge { font-size: 11px; font-weight: 600; }
+      .edge-label { font-size: 11.5px; font-weight: 600; fill: #4C51C6; }
+      .footer { font-size: 13px; fill: #4A5568; }
+    </style>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F8FD"/>
+      <stop offset="55%" stop-color="#F2F4FC"/>
+      <stop offset="100%" stop-color="#F8FAFF"/>
+    </linearGradient>
+    <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4C51C6"/>
+      <stop offset="100%" stop-color="#6B70E6"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#202A44" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrowIndigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#4C51C6"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0E9F84"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1600" height="920" fill="url(#bgGrad)"/>
+
+  <!-- Header -->
+  <rect x="48" y="34" width="10" height="58" rx="5" fill="url(#brandGrad)"/>
+  <text x="74" y="64" class="title">智测云 V2 系统总体架构与「教 · 测 · 评 · 诊 · 补」闭环</text>
+  <text x="74" y="90" class="subtitle">Assessment Schema 单一真相源  ·  4 阶段可观测出题 Agent  ·  Rubric 安全语义评阅  ·  多教师隔离与 1 分钟 Docker 复现</text>
+
+  <!-- Closed-loop pill strip -->
+  <g transform="translate(1070, 42)">
+    <rect x="0" y="0" width="482" height="44" rx="22" fill="#FFFFFF" stroke="#DCE1F4" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="38" y="27" class="badge" fill="#4C51C6">① 教 · 课件</text>
+    <text x="112" y="27" class="badge" fill="#94A3B8">→</text>
+    <text x="132" y="27" class="badge" fill="#4C51C6">② 测 · 扫码</text>
+    <text x="206" y="27" class="badge" fill="#94A3B8">→</text>
+    <text x="226" y="27" class="badge" fill="#0E9F84">③ 评 · 核验</text>
+    <text x="300" y="27" class="badge" fill="#94A3B8">→</text>
+    <text x="320" y="27" class="badge" fill="#D97706">④ 诊 · 雷达</text>
+    <text x="394" y="27" class="badge" fill="#94A3B8">→</text>
+    <text x="414" y="27" class="badge" fill="#DC2626">⑤ 补 · 巩固</text>
+  </g>
+
+  <!-- ZONE 1: Presentation Layer (Teacher & Student) -->
+  <rect x="48" y="122" width="330" height="686" rx="20" fill="#FFFFFF" fill-opacity="0.72" stroke="#D3DAF2" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="68" y="138" width="144" height="26" rx="13" fill="#ECEEFF"/>
+  <text x="86" y="156" class="zone-label" fill="#4C51C6">交互层 · 角色分离</text>
+
+  <!-- Teacher Card -->
+  <g transform="translate(68, 182)" filter="url(#cardShadow)">
+    <rect width="290" height="328" rx="16" fill="#FFFFFF" stroke="#CFD6F2" stroke-width="1.5"/>
+    <rect width="290" height="44" rx="16" fill="#ECEEFF"/>
+    <rect y="26" width="290" height="18" fill="#ECEEFF"/>
+    <text x="18" y="28" class="box-title" fill="#373CA5">教师端工作台（需登录鉴权）</text>
+
+    <rect x="16" y="60" width="258" height="46" rx="10" fill="#F8F9FF" stroke="#E2E6F7"/>
+    <text x="28" y="79" font-size="13" font-weight="700" fill="#202A44">多格式课件导入（≤50MB）</text>
+    <text x="28" y="96" class="box-desc">PDF / PPT / PPTX / DOCX / MD / TXT</text>
+
+    <rect x="16" y="116" width="258" height="46" rx="10" fill="#F8F9FF" stroke="#E2E6F7"/>
+    <text x="28" y="135" font-size="13" font-weight="700" fill="#202A44">独立出题进度与实时预览</text>
+    <text x="28" y="152" class="box-desc">4 步可视化 + 题目卡片流式呈现</text>
+
+    <rect x="16" y="172" width="258" height="46" rx="10" fill="#F8F9FF" stroke="#E2E6F7"/>
+    <text x="28" y="191" font-size="13" font-weight="700" fill="#202A44">人机协同编辑与公式预览</text>
+    <text x="28" y="208" class="box-desc">换一题 / 调难度 / KaTeX / 评分要点</text>
+
+    <rect x="16" y="228" width="258" height="42" rx="10" fill="#182238"/>
+    <text x="28" y="254" font-size="12.5" font-weight="700" fill="#FFFFFF">深色课堂投屏大屏（2s 实时同步）</text>
+
+    <rect x="16" y="278" width="258" height="36" rx="10" fill="#FFF7ED" stroke="#FED7AA"/>
+    <text x="28" y="301" font-size="12" font-weight="700" fill="#9A3412">雷达诊断 · 人工复核 · 一键巩固</text>
+  </g>
+
+  <!-- Student Card -->
+  <g transform="translate(68, 532)" filter="url(#cardShadow)">
+    <rect width="290" height="256" rx="16" fill="#FFFFFF" stroke="#B7E4DA" stroke-width="1.5"/>
+    <rect width="290" height="44" rx="16" fill="#E6F7F3"/>
+    <rect y="26" width="290" height="18" fill="#E6F7F3"/>
+    <text x="18" y="28" class="box-title" fill="#0D6E5C">学生端（免登录 · 手机优先）</text>
+
+    <rect x="16" y="60" width="258" height="48" rx="10" fill="#F3FBF9" stroke="#D1EFE8"/>
+    <text x="28" y="80" font-size="13" font-weight="700" fill="#134E4A">扫码作答（/quiz/[id]）</text>
+    <text x="28" y="98" class="box-desc">零答案泄露 · 支持公式/代码/简答</text>
+
+    <rect x="16" y="120" width="258" height="48" rx="10" fill="#F3FBF9" stroke="#D1EFE8"/>
+    <text x="28" y="140" font-size="13" font-weight="700" fill="#134E4A">成绩与完整解析反馈</text>
+    <text x="28" y="158" class="box-desc">全选项对比 · 错选红标 · 逐点得分</text>
+
+    <rect x="16" y="180" width="258" height="58" rx="10" fill="#F3FBF9" stroke="#D1EFE8"/>
+    <text x="28" y="202" font-size="13" font-weight="700" fill="#134E4A">AI 启发式错题辅导（SSE）</text>
+    <text x="28" y="220" class="box-desc">最多 6 轮追问 · 引导推导不直接给答案</text>
+  </g>
+
+  <!-- ZONE 2: Application & Security Core (Next.js 16) -->
+  <rect x="424" y="122" width="760" height="686" rx="20" fill="#FFFFFF" fill-opacity="0.78" stroke="#C5CEEE" stroke-width="1.5"/>
+  <rect x="446" y="138" width="286" height="26" rx="13" fill="#4C51C6"/>
+  <text x="462" y="156" class="zone-label" fill="#FFFFFF">应用核心 · NEXT.JS 16</text>
+  <text x="920" y="156" class="mono" font-size="11.5" fill="#5E6B84">19 API Routes · 13 App Pages</text>
+
+  <!-- 4-Stage Agent Pipeline Box -->
+  <g transform="translate(446, 182)" filter="url(#cardShadow)">
+    <rect width="716" height="196" rx="16" fill="#F8F9FE" stroke="#C7CEEE" stroke-width="1.5"/>
+    <text x="20" y="28" class="box-title" fill="#373CA5">4 阶段可观测出题 Agent（src/lib/ai-agent.ts · SSE 流式）</text>
+
+    <!-- Stage 1 -->
+    <rect x="20" y="46" width="152" height="92" rx="12" fill="#FFFFFF" stroke="#CFD6F2" stroke-width="1.5"/>
+    <rect x="32" y="57" width="44" height="18" rx="9" fill="#ECEEFF"/>
+    <text x="42" y="70" font-size="10.5" font-weight="700" fill="#4C51C6">Stage 1</text>
+    <text x="32" y="92" font-size="13.5" font-weight="700" fill="#1E2942">知识蓝图规划</text>
+    <text x="32" y="110" class="box-desc">统一 2–5 知识点</text>
+    <text x="32" y="126" class="box-desc">分配认知层级</text>
+
+    <line x1="172" y1="92" x2="194" y2="92" stroke="#4C51C6" stroke-width="2.2" marker-end="url(#arrowIndigo)"/>
+
+    <!-- Stage 2 -->
+    <rect x="196" y="46" width="152" height="92" rx="12" fill="#FFFFFF" stroke="#CFD6F2" stroke-width="1.5"/>
+    <rect x="208" y="57" width="44" height="18" rx="9" fill="#ECEEFF"/>
+    <text x="218" y="70" font-size="10.5" font-weight="700" fill="#4C51C6">Stage 2</text>
+    <text x="208" y="92" font-size="13.5" font-weight="700" fill="#1E2942">流式结构化命题</text>
+    <text x="208" y="110" class="box-desc">5 大题型 + 公式</text>
+    <text x="208" y="126" class="box-desc">实时预览提取器</text>
+
+    <line x1="348" y1="92" x2="370" y2="92" stroke="#4C51C6" stroke-width="2.2" marker-end="url(#arrowIndigo)"/>
+
+    <!-- Stage 3 -->
+    <rect x="372" y="46" width="156" height="92" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8"/>
+    <rect x="384" y="57" width="44" height="18" rx="9" fill="#FEF3C7"/>
+    <text x="394" y="70" font-size="10.5" font-weight="700" fill="#B45309">Stage 3</text>
+    <text x="384" y="92" font-size="13.5" font-weight="700" fill="#78350F">独立质检 Critic</text>
+    <text x="384" y="110" font-size="12" fill="#92400E">先独立验算再比对</text>
+    <text x="384" y="126" font-size="12" fill="#92400E">低温 0.1 · 失败回退</text>
+
+    <line x1="528" y1="92" x2="550" y2="92" stroke="#4C51C6" stroke-width="2.2" marker-end="url(#arrowIndigo)"/>
+
+    <!-- Stage 4 -->
+    <rect x="552" y="46" width="144" height="92" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5"/>
+    <rect x="564" y="57" width="44" height="18" rx="9" fill="#D1FAE5"/>
+    <text x="574" y="70" font-size="10.5" font-weight="700" fill="#047857">Stage 4</text>
+    <text x="564" y="92" font-size="13.5" font-weight="700" fill="#064E3B">确定性编排校验</text>
+    <text x="564" y="110" font-size="12" fill="#065F46">Zod 强校验排序</text>
+    <text x="564" y="126" font-size="12" fill="#065F46">配平 100 分/Rubric</text>
+
+    <!-- Bottom bar inside Agent box -->
+    <rect x="20" y="150" width="676" height="32" rx="8" fill="#EEF0FA"/>
+    <text x="36" y="170" font-size="12" font-weight="600" fill="#3E469E">单题协同：换一题 / 提高难度 / 降低难度 / 质检润色  ·  extractCompletedDraftQuestions 增量预览</text>
+  </g>
+
+  <!-- Core Service Modules Row -->
+  <g transform="translate(446, 398)" filter="url(#cardShadow)">
+    <!-- File Extractor -->
+    <rect x="0" y="0" width="228" height="156" rx="14" fill="#FFFFFF" stroke="#D5DCF2" stroke-width="1.5"/>
+    <text x="16" y="28" font-size="14" font-weight="700" fill="#1E2942">课件文本解析引擎</text>
+    <text x="16" y="47" class="mono" font-size="10.5" fill="#64748B">src/lib/file-extractor.ts</text>
+    <text x="16" y="74" class="box-desc">• unpdf 解析 PDF 讲义</text>
+    <text x="16" y="95" class="box-desc">• jszip 解析 PPTX / DOCX</text>
+    <text x="16" y="116" class="box-desc">• cfb 解析旧版 OLE2 .ppt</text>
+    <text x="16" y="137" class="box-desc">• 幻灯片顺序 · ≤3 万字</text>
+
+    <!-- AI Grader -->
+    <rect x="244" y="0" width="228" height="156" rx="14" fill="#FFFFFF" stroke="#B7E4DA" stroke-width="1.5"/>
+    <text x="260" y="28" font-size="14" font-weight="700" fill="#0D6E5C">评阅与错题辅导引擎</text>
+    <text x="260" y="47" class="mono" font-size="10.5" fill="#64748B">src/lib/ai-grader.ts</text>
+    <text x="260" y="74" class="box-desc">• 客观题服务端精确计分</text>
+    <text x="260" y="95" class="box-desc">• 简答题 Rubric 逐点语义评</text>
+    <text x="260" y="116" class="box-desc">• clampRubricDetails 防越界</text>
+    <text x="260" y="137" class="box-desc">• 防 Prompt 注入 · 低信度复核</text>
+
+    <!-- Analytics & Diagnosis -->
+    <rect x="488" y="0" width="228" height="156" rx="14" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+    <text x="504" y="28" font-size="14" font-weight="700" fill="#92400E">学情聚合与诊断闭环</text>
+    <text x="504" y="47" class="mono" font-size="10.5" fill="#64748B">src/lib/analytics.ts</text>
+    <text x="504" y="74" class="box-desc">• 知识点归一化去重聚合</text>
+    <text x="504" y="95" class="box-desc">• 5 档分数分布柱状图</text>
+    <text x="504" y="116" class="box-desc">• 60% 警戒线雷达图 (SVG)</text>
+    <text x="504" y="137" class="box-desc">• AI 3 分钟讲评与一键巩固</text>
+  </g>
+
+  <!-- Security & Governance Guardrails Bar -->
+  <g transform="translate(446, 574)" filter="url(#cardShadow)">
+    <rect width="716" height="214" rx="16" fill="#182238"/>
+    <text x="22" y="30" font-size="15" font-weight="700" fill="#FFFFFF">五道工程安全与架构红线防线（AGENTS.md Spec-Driven Guardrails）</text>
+
+    <g transform="translate(22, 48)">
+      <rect width="214" height="68" rx="10" fill="#23304F" stroke="#394B75"/>
+      <text x="14" y="25" font-size="12.5" font-weight="700" fill="#A5B4FC">① Schema 单一真相源</text>
+      <text x="14" y="45" font-size="11.5" fill="#CBD5E1">Zod 强校验 · 总分严格 100</text>
+      <text x="14" y="60" font-size="11.5" fill="#CBD5E1">严禁模型生成 HTML / JSX</text>
+    </g>
+
+    <g transform="translate(251, 48)">
+      <rect width="214" height="68" rx="10" fill="#23304F" stroke="#394B75"/>
+      <text x="14" y="25" font-size="12.5" font-weight="700" fill="#6EE7B7">② 答案与 Rubric 隔离</text>
+      <text x="14" y="45" font-size="11.5" fill="#CBD5E1">toPublicQuiz() 显式剥离</text>
+      <text x="14" y="60" font-size="11.5" fill="#CBD5E1">answer/explanation/rubric</text>
+    </g>
+
+    <g transform="translate(480, 48)">
+      <rect width="214" height="68" rx="10" fill="#23304F" stroke="#394B75"/>
+      <text x="14" y="25" font-size="12.5" font-weight="700" fill="#FCD34D">③ 多教师三层鉴权</text>
+      <text x="14" y="45" font-size="11.5" fill="#CBD5E1">scrypt + SHA-256 会话哈希</text>
+      <text x="14" y="60" font-size="11.5" fill="#CBD5E1">越权访问统一 401 / 404</text>
+    </g>
+
+    <g transform="translate(22, 128)">
+      <rect width="328" height="66" rx="10" fill="#23304F" stroke="#394B75"/>
+      <text x="14" y="25" font-size="12.5" font-weight="700" fill="#93C5FD">④ 富文本与 CSV 安全规范</text>
+      <text x="14" y="45" font-size="11.5" fill="#CBD5E1">RichText AST + KaTeX trust:false（零原始 HTML 注入）</text>
+      <text x="14" y="59" font-size="11.5" fill="#CBD5E1">CSV 防公式注入（转义 = + - @ 开头单元格）</text>
+    </g>
+
+    <g transform="translate(366, 128)">
+      <rect width="328" height="66" rx="10" fill="#23304F" stroke="#394B75"/>
+      <text x="14" y="25" font-size="12.5" font-weight="700" fill="#FDA4AF">⑤ 禁止假 AI 降级与时区统一</text>
+      <text x="14" y="45" font-size="11.5" fill="#CBD5E1">缺密钥明确报错，异常评阅标 low 引导人工复核</text>
+      <text x="14" y="59" font-size="11.5" fill="#CBD5E1">UTC DATETIME(3) 存储 · Asia/Shanghai 展示与导出</text>
+    </g>
+  </g>
+
+  <!-- ZONE 3: Infrastructure & External Services -->
+  <rect x="1226" y="122" width="326" height="686" rx="20" fill="#FFFFFF" fill-opacity="0.72" stroke="#D3DAF2" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="1246" y="138" width="166" height="26" rx="13" fill="#FFF3E4"/>
+  <text x="1262" y="156" class="zone-label" fill="#B45309">基础设施与外部服务</text>
+
+  <!-- LLM Box -->
+  <g transform="translate(1246, 182)" filter="url(#cardShadow)">
+    <rect width="286" height="176" rx="16" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+    <rect width="286" height="42" rx="16" fill="#FFF7ED"/>
+    <rect y="26" width="286" height="16" fill="#FFF7ED"/>
+    <text x="18" y="27" class="box-title" fill="#B45309">OpenAI 兼容大模型 API</text>
+    <text x="18" y="68" class="box-desc">• 线上驱动：DeepSeek 实时调用</text>
+    <text x="18" y="92" class="box-desc">• 支持 Base URL / Model 热切换</text>
+    <text x="18" y="116" class="box-desc">• 蓝图规划 / 流式出题 / 独立质检</text>
+    <text x="18" y="140" class="box-desc">• 简答语义评阅 / 诊断 / 错题辅导</text>
+    <text x="18" y="162" class="mono" font-size="10.5" fill="#9A3412">无 Key 严禁假数据兜底</text>
+  </g>
+
+  <!-- MySQL Box -->
+  <g transform="translate(1246, 382)" filter="url(#cardShadow)">
+    <rect width="286" height="214" rx="16" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.5"/>
+    <rect width="286" height="42" rx="16" fill="#EFF6FF"/>
+    <rect y="26" width="286" height="16" fill="#EFF6FF"/>
+    <text x="18" y="27" class="box-title" fill="#1D4ED8">MySQL 8 · Drizzle ORM</text>
+    <text x="18" y="68" class="box-desc">• teachers / teacher_sessions</text>
+    <text x="18" y="90" class="box-desc">• quizzes（含 trace / diagnosis）</text>
+    <text x="18" y="112" class="box-desc">• questions（含 rubric / bloom）</text>
+    <text x="18" y="134" class="box-desc">• submissions / submission_answers</text>
+    <text x="18" y="158" class="box-desc">• 事务写入 + 联合唯一索引防重复</text>
+    <text x="18" y="182" class="mono" font-size="10.5" fill="#1D4ED8">001–006 幂等 SQL 迁移</text>
+    <text x="18" y="199" class="mono" font-size="10.5" fill="#64748B">source_content MEDIUMTEXT</text>
+  </g>
+
+  <!-- Deployment & Reproducibility Box -->
+  <g transform="translate(1246, 618)" filter="url(#cardShadow)">
+    <rect width="286" height="170" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect width="286" height="42" rx="16" fill="#F1F5F9"/>
+    <rect y="26" width="286" height="16" fill="#F1F5F9"/>
+    <text x="18" y="27" class="box-title" fill="#334155">部署 · 隧道 · 一键复现</text>
+    <text x="18" y="68" class="box-desc">• Docker Compose 1 分钟启动</text>
+    <text x="18" y="90" class="box-desc">• bootstrap-db 自动迁移+演示数据</text>
+    <text x="18" y="112" class="box-desc">• Cloudflare Tunnel 公网 HTTPS</text>
+    <text x="18" y="134" class="box-desc">• systemd + /api/health 健康探针</text>
+    <text x="18" y="156" class="mono" font-size="10.5" fill="#334155">57 单测 · 19/19 离线评测</text>
+  </g>
+
+  <!-- ARROWS: Cross-zone connections -->
+  <!-- Teacher <-> App -->
+  <line x1="358" y1="278" x2="444" y2="278" stroke="#4C51C6" stroke-width="2.4" marker-end="url(#arrowIndigo)"/>
+  <text x="366" y="269" class="edge-label">课件 / Prompt</text>
+
+  <line x1="444" y1="330" x2="358" y2="330" stroke="#4C51C6" stroke-width="2.0" stroke-dasharray="5 3" marker-end="url(#arrowIndigo)"/>
+  <text x="367" y="348" class="edge-label">SSE / 2s 轮询</text>
+
+  <line x1="358" y1="468" x2="444" y2="468" stroke="#4C51C6" stroke-width="2.0" marker-end="url(#arrowIndigo)"/>
+  <text x="366" y="459" class="edge-label">复核 / 诊断</text>
+
+  <!-- Student <-> App -->
+  <line x1="358" y1="628" x2="444" y2="628" stroke="#0E9F84" stroke-width="2.4" marker-end="url(#arrowTeal)"/>
+  <text x="368" y="619" font-size="11.5" font-weight="600" fill="#0E9F84">答卷 / 追问</text>
+
+  <line x1="444" y1="680" x2="358" y2="680" stroke="#0E9F84" stroke-width="2.0" stroke-dasharray="5 3" marker-end="url(#arrowTeal)"/>
+  <text x="366" y="698" font-size="11.5" font-weight="600" fill="#0E9F84">无答案卷 / 流</text>
+
+  <!-- App <-> LLM -->
+  <line x1="1162" y1="268" x2="1244" y2="268" stroke="#D97706" stroke-width="2.4" marker-end="url(#arrowAmber)"/>
+  <text x="1168" y="258" font-size="11" font-weight="600" fill="#B45309">JSON / SSE</text>
+
+  <line x1="1244" y1="306" x2="1162" y2="306" stroke="#D97706" stroke-width="2.0" stroke-dasharray="5 3" marker-end="url(#arrowAmber)"/>
+  <text x="1168" y="324" font-size="11" font-weight="600" fill="#B45309">流式草稿</text>
+
+  <!-- App <-> MySQL -->
+  <line x1="1162" y1="484" x2="1244" y2="484" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arrowSlate)"/>
+  <text x="1172" y="474" font-size="11" font-weight="600" fill="#1D4ED8">事务读写</text>
+
+  <!-- App <-> Docker/Health -->
+  <line x1="1162" y1="704" x2="1244" y2="704" stroke="#475569" stroke-width="2.0" stroke-dasharray="5 3" marker-end="url(#arrowSlate)"/>
+  <text x="1170" y="694" font-size="11" font-weight="600" fill="#475569">自动迁移</text>
+
+  <!-- Bottom Caption Strip -->
+  <rect x="48" y="832" width="1504" height="54" rx="14" fill="#FFFFFF" stroke="#DCE1F4" stroke-width="1.2"/>
+  <circle cx="80" cy="859" r="6" fill="#4C51C6"/>
+  <text x="98" y="864" class="footer">设计原则：AI 负责高效生成与语义理解，确定性代码负责 Schema 守恒、防越界 Clamp、权限隔离与数据持久化，教师掌握最终审核与改分控制权。</text>
+  <text x="1312" y="864" class="mono" font-size="11.5" fill="#64748B">zhiceyun · V2 National Finals</text>
+</svg>

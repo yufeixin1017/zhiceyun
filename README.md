@@ -29,7 +29,7 @@ docker compose up -d --build
 启动完成后自动就绪：
 
 - 产品首页：http://localhost:3000
-- 教师登录：http://localhost:3000/login（默认自动初始化演示账号 `16666666666` / `qwer@1234` 及 3 门含公式、代码、简答题 Rubric、AI 诊断与虚拟学生作答的课程测验）
+- 教师登录：http://localhost:3000/login（默认自动初始化演示账号 `16666666666` / `qwer@1234` 及示例课程测验；线上公网演示环境另已基于真实课件完整生成 4 门专业课测验、24 份虚拟作答与 AI 诊断）
 - 数据库健康检查：http://localhost:3000/api/health
 
 > 幂等保证：自动 Seed 仅在演示账号名下无任何测验时执行，绝不会覆盖已有数据；如需关闭自动 Seed，在 `.env` 设置 `AUTO_SEED_DEMO=false`。
@@ -80,7 +80,7 @@ AUTO_SEED_DEMO=true pnpm db:bootstrap
 ### 4. 测试、评测、构建与启动
 
 ```bash
-pnpm test        # 52 项全量单元测试
+pnpm test        # 57 项全量单元测试
 pnpm test:eval   # 19 项离线确定性 AI 评测报告（加 --live 可跑真实 DeepSeek 端到端基准）
 pnpm typecheck   # TypeScript 严格类型检查
 pnpm build       # Next.js standalone 生产构建
@@ -108,7 +108,7 @@ pnpm start       # 启动服务
 ## 四、验证与评测证据
 
 ```bash
-pnpm test             # 52 项单元测试全部通过
+pnpm test             # 57 项单元测试全部通过
 pnpm test:eval        # 6 大维度 19/19 离线确定性评测 100% 通过
 pnpm typecheck        # TypeScript 零错误
 pnpm build            # Next.js 16 standalone 生产构建通过
@@ -129,7 +129,10 @@ pnpm test:smoke       # 端到端 HTTP 冒烟回归（需先启动服务与 MySQ
 
 ## 六、提交材料
 
-- [国赛升级演进与 Prompt 控制记录](提交材料/智测云-国赛升级演进与Prompt控制记录.md)
-- [国赛演示视频脚本（1080p）](提交材料/智测云-国赛演示视频脚本.md)
+- [作品介绍文档（PDF）](提交材料/智测云-作品介绍文档.pdf)
+- [技术文档（PDF · 14 页，≤30 页上限）](提交材料/智测云-技术文档.pdf)
+- [AI 协同 Prompt 演进记录（Markdown）](提交材料/智测云-AI协同Prompt演进记录.md) ｜ [PDF](提交材料/智测云-AI协同Prompt演进记录.pdf)
+- [国赛演示视频脚本（7 分 05 秒逐字稿 · 1080p）](提交材料/智测云-国赛演示视频脚本.md)
+- [国赛提交说明与 4 门演示课程入口](提交材料/智测云-提交说明.md)
 - [系统架构与核心设计](docs/architecture.md)
 - [完整 AI 对话历史（省赛留档）](提交材料/智测云-完整对话历史.md)
