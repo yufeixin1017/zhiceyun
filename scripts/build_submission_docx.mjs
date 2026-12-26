@@ -30,7 +30,7 @@ function inlineRuns(text, baseOpts = {}) {
       return runXml(p.slice(2, -2), { ...baseOpts, bold: true });
     }
     if (p.startsWith("`") && p.endsWith("`")) {
-      return runXml(p.slice(1, -1), { ...baseOpts, font: "Menlo", color: "373CA5", size: Math.max(16, (baseOpts.size || 20) - 2) });
+      return runXml(p.slice(1, -1), { ...baseOpts, font: "Menlo", color: "005BB5", size: Math.max(16, (baseOpts.size || 20) - 2) });
     }
     return runXml(p, baseOpts);
   }).join("");
@@ -45,25 +45,25 @@ function para(text, { spaceAfter = 100, spaceBefore = 0, align = "left", line = 
 }
 
 function h1(text) {
-  return `<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="220" w:after="110"/><w:pBdr><w:left w:val="single" w:sz="20" w:space="8" w:color="4C51C6"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="E5E9F6"/></w:pBdr><w:keepNext/></w:pPr>${runXml(text, { size: 30, bold: true, color: "182238" })}</w:p>`;
+  return `<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="220" w:after="110"/><w:pBdr><w:left w:val="single" w:sz="20" w:space="8" w:color="0071E3"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="E5E9F6"/></w:pBdr><w:keepNext/></w:pPr>${runXml(text, { size: 30, bold: true, color: "1D1D1F" })}</w:p>`;
 }
 
 function h2(text) {
   return `<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:spacing w:before="160" w:after="70"/><w:keepNext/></w:pPr>${runXml(text, { size: 24, bold: true, color: "2A3561" })}</w:p>`;
 }
 
-function h3(text, color = "4C51C6") {
+function h3(text, color = "0071E3") {
   return `<w:p><w:pPr><w:pStyle w:val="Heading3"/><w:spacing w:before="120" w:after="50"/><w:keepNext/></w:pPr>${runXml(text, { size: 21, bold: true, color })}</w:p>`;
 }
 
 function bullet(text) {
-  return `<w:p><w:pPr><w:spacing w:before="20" w:after="50" w:line="285" w:lineRule="auto"/><w:ind w:left="320" w:hanging="160"/></w:pPr>${runXml("• ", { bold: true, color: "4C51C6", size: 20 })}${inlineRuns(text, { size: 19, color: "1F2937" })}</w:p>`;
+  return `<w:p><w:pPr><w:spacing w:before="20" w:after="50" w:line="285" w:lineRule="auto"/><w:ind w:left="320" w:hanging="160"/></w:pPr>${runXml("• ", { bold: true, color: "0071E3", size: 20 })}${inlineRuns(text, { size: 19, color: "1F2937" })}</w:p>`;
 }
 
 function codeBlock(code) {
   const lines = String(code).split(/\r?\n/);
   return lines.map((l, idx) =>
-    `<w:p><w:pPr><w:spacing w:before="${idx === 0 ? 70 : 0}" w:after="${idx === lines.length - 1 ? 100 : 0}" w:line="240" w:lineRule="auto"/><w:shd w:val="clear" w:color="auto" w:fill="141B2D"/><w:ind w:left="140" w:right="100"/><w:pBdr><w:left w:val="single" w:sz="16" w:space="6" w:color="6366F1"/></w:pBdr></w:pPr>${runXml(l || " ", { font: "Menlo", color: "E2E8F0", size: 16 })}</w:p>`
+    `<w:p><w:pPr><w:spacing w:before="${idx === 0 ? 70 : 0}" w:after="${idx === lines.length - 1 ? 100 : 0}" w:line="240" w:lineRule="auto"/><w:shd w:val="clear" w:color="auto" w:fill="1C1C1E"/><w:ind w:left="140" w:right="100"/><w:pBdr><w:left w:val="single" w:sz="16" w:space="6" w:color="0071E3"/></w:pBdr></w:pPr>${runXml(l || " ", { font: "Menlo", color: "E2E8F0", size: 16 })}</w:p>`
   ).join("");
 }
 
@@ -76,7 +76,7 @@ function tableXml(headers, rows, widthsPct = null) {
 
   const grid = colW.map((w) => `<w:gridCol w:w="${w}"/>`).join("");
   const cell = (txt, w, { header = false, alt = false } = {}) => {
-    const fill = header ? "4C51C6" : alt ? "F8F9FE" : "FFFFFF";
+    const fill = header ? "0071E3" : alt ? "F8FAFC" : "FFFFFF";
     const color = header ? "FFFFFF" : "1F2937";
     return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${fill}"/><w:tcMar><w:top w:w="80" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tcMar><w:vAlign w:val="top"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="260" w:lineRule="auto"/></w:pPr>${inlineRuns(txt, { size: 17, bold: header, color })}</w:p></w:tc>`;
   };
@@ -185,10 +185,10 @@ async function buildDocx({ title, subject, bodyBuilder, outPath }) {
 
 function coverBlock(docType, subtitle, desc) {
   return [
-    para("2026 第九届传智杯 · 全国总决赛（AI 创新应用挑战赛）", { align: "center", spaceBefore: 1600, spaceAfter: 240, color: "4C51C6", bold: true, size: 22 }),
-    para("智测云 V2", { align: "center", spaceAfter: 180, color: "373CA5", bold: true, size: 64 }),
-    para(subtitle, { align: "center", spaceAfter: 240, color: "182238", bold: true, size: 30 }),
-    para(docType, { align: "center", spaceAfter: 600, color: "4C51C6", bold: true, size: 28 }),
+    para("2026 第九届传智杯 · 全国总决赛（AI 创新应用挑战赛）", { align: "center", spaceBefore: 1600, spaceAfter: 240, color: "0071E3", bold: true, size: 22 }),
+    para("智测云 V2", { align: "center", spaceAfter: 180, color: "005BB5", bold: true, size: 64 }),
+    para(subtitle, { align: "center", spaceAfter: 240, color: "1D1D1F", bold: true, size: 30 }),
+    para(docType, { align: "center", spaceAfter: 600, color: "0071E3", bold: true, size: 28 }),
     para(desc, { align: "center", spaceAfter: 800, color: "4B5568", size: 21, line: 340 }),
     tableXml(["项目", "内容"], [
       ["作品名称", "智测云 V2 —— 面向高校课堂的 AI 随堂测验生成、智能评阅与学情诊断平台"],
@@ -212,7 +212,7 @@ function mdToDocxXml(md) {
   const flushQ = () => {
     if (!inQuote) return;
     const text = quoteBuf.join("\n");
-    parts.push(para(text, { shading: "EEF0FF", borderLeft: "4C51C6", leftIndent: 160, size: 18, spaceAfter: 90, spaceBefore: 50 }));
+    parts.push(para(text, { shading: "EAF3FD", borderLeft: "0071E3", leftIndent: 160, size: 18, spaceAfter: 90, spaceBefore: 50 }));
     inQuote = false; quoteBuf = [];
   };
   const flushT = () => {
@@ -317,7 +317,7 @@ await buildDocx({
     imageBlock("architecture.png", "图 1：智测云 V2 系统总体架构与「教 · 测 · 评 · 诊 · 补」完整闭环", 16.5, 10.5),
     h1("5. 产品实景截图"),
     imageBlock("home.png", "图 2：产品首页——从讲义到反馈，一节课看见掌握", 15.2, 9.6),
-    imageBlock("dashboard.png", "图 3：教师工作台——北京时间动态问候与 4 门旗舰课程", 15.2, 9.6),
+    imageBlock("dashboard.png", "图 3：Apple SwiftUI 风格教师工作台——毛玻璃导航与胶囊按钮", 15.2, 9.6),
     pageBreak(),
     imageBlock("create-quiz.png", "图 4：创建随堂测验——50MB 多格式课件上传与 5 大题型", 15.2, 10.2),
     imageBlock("live-screen.png", "图 5：深色高对比实时课堂投屏大屏——2 秒实时同步与匿名切换", 15.2, 9.6),
@@ -327,7 +327,7 @@ await buildDocx({
     imageBlock("student-quiz.png", "图 7：学生免登录作答页（零答案泄露）", 15.0, 9.8),
     imageBlock("submission-review.png", "图 8：教师查看学生逐题作答——完整选项与 KaTeX 数学公式", 15.0, 10.0),
     pageBreak(),
-    imageBlock("submission-short-answer.png", "图 9：简答题 AI 逐点评分与教师人工复核（王芳 12/16 分）", 15.0, 9.6),
+    imageBlock("submission-short-answer.png", "图 9：简答题 AI 逐点评分与教师人工复核（18/25 分）", 15.0, 9.6),
     imageBlock("login.png", "图 10：教师手机号登录入口", 14.0, 8.2),
     h1("6. 获奖、原创与访问说明"),
     para("本项目省赛版曾获 2026 第九届传智杯 AI 创新应用挑战赛省赛三等奖并晋级国赛，在原基础上完成 V2 全面升级；项目自空工作区原创独立开发，仓库保留 52 次细粒度语义化提交，未公开发表论文。"),
@@ -387,6 +387,8 @@ await buildDocx({
     para("简答题评阅采用三重防线：三引号隔离与防 Prompt 注入指令、服务端 `clampRubricDetails()` 硬钳位至 `[0, maxScore]`、空答/缺密钥/异常时 `buildLowConfidenceFallback()` 标记 `confidence: \"low\"` 引导人工复核。教师改分在 Drizzle 事务内更新明细并重算总分。"),
     codeBlock("const earned = Number.isFinite(parsedScore)\n  ? Math.max(0, Math.min(item.score, Math.round(parsedScore)))\n  : (raw.met === true ? item.score : 0);"),
     para("课件解析引擎 `src/lib/file-extractor.ts` 全纯 JS 实现（unpdf + jszip + cfb），支持 50MB 内 PDF/PPT/PPTX/DOCX/MD/TXT 与旧版 OLE2 `.ppt` 文本提取（上限 30,000 字）。投屏大屏采用 `?mode=json`（no-store）2 秒轮询穿透 Cloudflare Tunnel 缓冲。学情诊断通过归一化去重聚合绘制 5 档柱状图与 60% 警戒线雷达图，支持一键带薄弱点生成巩固测验。"),
+    imageBlock("live-screen.png", "图 2：实时课堂投屏大屏（Apple Dark Vibrancy 风格，2 秒实时同步）", 15.4, 9.5),
+    imageBlock("teacher-stats-view.png", "图 3：SwiftUI 风格班级学情诊断、分数柱状图与 60% 警戒线雷达图", 14.5, 19.5),
     h1("6. MySQL 持久化、幂等迁移与安全隔离"),
     tableXml(["迁移脚本", "核心变更"], [
       ["001–004", "核心六表、联合唯一索引、手机号登录、移除冗余字段、超时 is_late"],

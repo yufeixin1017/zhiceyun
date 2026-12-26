@@ -48,15 +48,15 @@ const BASE_CSS = `
     font-family: "Menlo", "SF Mono", "Monaco", monospace;
   }
   code {
-    background: #F1F4FD;
-    color: #373CA5;
+    background: #F2F5FA;
+    color: #005BB5;
     padding: 0.6pt 3.5pt;
     border-radius: 3pt;
     font-size: 8.4pt;
     word-break: break-word;
   }
   pre {
-    background: #141B2D;
+    background: #1C1C1E;
     color: #E2E8F0;
     padding: 9pt 11pt;
     border-radius: 6pt;
@@ -66,7 +66,7 @@ const BASE_CSS = `
     white-space: pre-wrap;
     margin: 7pt 0 9pt 0;
     break-inside: avoid;
-    border-left: 3pt solid #6366F1;
+    border-left: 3pt solid #0071E3;
   }
   pre code {
     background: none;
@@ -84,7 +84,7 @@ const BASE_CSS = `
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    background: linear-gradient(148deg, #F6F7FF 0%, #EEF1FD 48%, #FFFFFF 100%);
+    background: linear-gradient(148deg, #FFFFFF 0%, #F5F5F7 48%, #FFFFFF 100%);
     page-break-after: always;
     overflow: hidden;
   }
@@ -95,7 +95,7 @@ const BASE_CSS = `
     width: 140mm;
     height: 140mm;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(76,81,198,0.16) 0%, rgba(107,112,230,0.03) 68%, transparent 72%);
+    background: radial-gradient(circle, rgba(0,113,227,0.16) 0%, rgba(88,86,214,0.03) 68%, transparent 72%);
   }
   .cover-accent-2 {
     position: absolute;
@@ -110,14 +110,14 @@ const BASE_CSS = `
     position: absolute;
     top: 0; left: 0; right: 0;
     height: 5mm;
-    background: linear-gradient(90deg, #4C51C6 0%, #6B70E6 55%, #0E9F84 100%);
+    background: linear-gradient(90deg, #0071E3 0%, #5856D6 55%, #0E9F84 100%);
   }
   .cover-top { position: relative; z-index: 2; }
   .cover-badge {
     display: inline-block;
     background: #FFFFFF;
     border: 1px solid #D5DCF4;
-    color: #4C51C6;
+    color: #0071E3;
     font-size: 8.6pt;
     font-weight: 700;
     padding: 4pt 11pt;
@@ -129,21 +129,21 @@ const BASE_CSS = `
     font-size: 42pt;
     font-weight: 800;
     letter-spacing: 1pt;
-    color: #373CA5;
+    color: #005BB5;
     margin: 0 0 6pt 0;
     line-height: 1.1;
   }
   .cover-sub {
     font-size: 16.5pt;
     font-weight: 700;
-    color: #182238;
+    color: #1D1D1F;
     margin: 0 0 10pt 0;
     line-height: 1.38;
   }
   .cover-doc-type {
     display: inline-block;
     margin-top: 8pt;
-    background: #4C51C6;
+    background: #0071E3;
     color: #FFFFFF;
     font-size: 12pt;
     font-weight: 700;
@@ -175,7 +175,7 @@ const BASE_CSS = `
   .cover-metric .num {
     font-size: 16pt;
     font-weight: 800;
-    color: #4C51C6;
+    color: #0071E3;
     line-height: 1.15;
   }
   .cover-metric .lbl {
@@ -202,7 +202,7 @@ const BASE_CSS = `
   .cover-meta td:first-child {
     width: 30mm;
     font-weight: 700;
-    color: #4C51C6;
+    color: #0071E3;
   }
   .cover-footer {
     position: relative;
@@ -220,16 +220,16 @@ const BASE_CSS = `
   h1 {
     font-size: 15.5pt;
     font-weight: 800;
-    color: #182238;
+    color: #1D1D1F;
     margin: 14pt 0 7pt 0;
     padding: 0 0 5pt 9pt;
-    border-left: 3.5pt solid #4C51C6;
+    border-left: 3.5pt solid #0071E3;
     border-bottom: 1px solid #E5E9F6;
     break-after: avoid;
     page-break-after: avoid;
   }
   h1 .sec-no {
-    color: #4C51C6;
+    color: #0071E3;
     margin-right: 5pt;
   }
   h2 {
@@ -243,7 +243,7 @@ const BASE_CSS = `
   h3 {
     font-size: 9.8pt;
     font-weight: 700;
-    color: #4C51C6;
+    color: #0071E3;
     margin: 8pt 0 3.5pt 0;
     break-after: avoid;
     page-break-after: avoid;
@@ -264,12 +264,12 @@ const BASE_CSS = `
   thead { display: table-header-group; }
   tr { break-inside: avoid; page-break-inside: avoid; }
   th {
-    background: #4C51C6;
+    background: #0071E3;
     color: #FFFFFF;
     font-weight: 700;
     text-align: left;
     padding: 5.5pt 6.5pt;
-    border: 0.6pt solid #4348B5;
+    border: 0.6pt solid #0064C9;
   }
   td {
     padding: 4.8pt 6.5pt;
@@ -277,7 +277,7 @@ const BASE_CSS = `
     vertical-align: top;
     word-break: break-word;
   }
-  tbody tr:nth-child(even) td { background: #F8F9FE; }
+  tbody tr:nth-child(even) td { background: #F8FAFC; }
   tbody.tight-td td { padding: 3.1pt 5pt; }
   th, td { word-break: break-word; }
   th:first-child, td:first-child { white-space: nowrap; }
@@ -285,8 +285,8 @@ const BASE_CSS = `
 
   /* Cards & callouts */
   .callout {
-    background: #F4F5FF;
-    border-left: 3pt solid #4C51C6;
+    background: #F2F7FD;
+    border-left: 3pt solid #0071E3;
     border-radius: 0 6pt 6pt 0;
     padding: 7pt 10pt;
     margin: 6pt 0 8pt 0;
@@ -316,17 +316,17 @@ const BASE_CSS = `
     padding: 8pt 9.5pt;
     break-inside: avoid;
   }
-  .card-title { font-size: 9.2pt; font-weight: 700; color: #373CA5; margin-bottom: 3pt; }
+  .card-title { font-size: 9.2pt; font-weight: 700; color: #005BB5; margin-bottom: 3pt; }
   .card p { font-size: 8.3pt; color: #475569; margin: 0; line-height: 1.48; }
   .kpi {
-    background: linear-gradient(180deg, #FFFFFF 0%, #F7F8FF 100%);
+    background: linear-gradient(180deg, #FFFFFF 0%, #F5F8FC 100%);
     border: 0.8pt solid #D5DCF4;
     border-radius: 7pt;
     padding: 7.5pt 8pt;
     text-align: center;
     break-inside: avoid;
   }
-  .kpi .v { font-size: 15pt; font-weight: 800; color: #4C51C6; line-height: 1.15; }
+  .kpi .v { font-size: 15pt; font-weight: 800; color: #0071E3; line-height: 1.15; }
   .kpi .k { font-size: 7.7pt; color: #64748B; margin-top: 2pt; }
 
   /* Figures */
@@ -361,9 +361,9 @@ const BASE_CSS = `
     line-height: 1.5;
   }
   .bubble-user {
-    background: #EEF0FF;
+    background: #EAF3FD;
     border: 0.7pt solid #CFD5F5;
-    border-left: 3pt solid #4C51C6;
+    border-left: 3pt solid #0071E3;
   }
   .bubble-ai {
     background: #F6FAF9;
@@ -376,7 +376,7 @@ const BASE_CSS = `
     letter-spacing: 0.3pt;
     text-transform: uppercase;
     margin-bottom: 3pt;
-    color: #4C51C6;
+    color: #0071E3;
   }
   .bubble-ai .bubble-label { color: #0D6E5C; }
   .pill {
@@ -385,8 +385,8 @@ const BASE_CSS = `
     font-weight: 700;
     padding: 1pt 5.5pt;
     border-radius: 999px;
-    background: #ECEEFF;
-    color: #4C51C6;
+    background: #EAF3FD;
+    color: #0071E3;
     margin-right: 3pt;
   }
   .pill.green { background: #E6F7F3; color: #0D6E5C; }
@@ -399,8 +399,8 @@ const BASE_CSS = `
     padding: 3.5pt 0;
     font-size: 9pt;
   }
-  .toc-row strong { color: #1E2942; }
-  .toc-row span { color: #4C51C6; font-weight: 600; }
+  .toc-row strong { color: #1D1D1F; }
+  .toc-row span { color: #0071E3; font-weight: 600; }
 `;
 
 function wrapHtml(title, bodyHtml) {
@@ -584,7 +584,7 @@ function buildIntroHtml() {
   </figure>
   <figure>
     <img src="${imgUri("dashboard.png")}" alt="教师工作台" style="max-height:112mm" />
-    <figcaption>图 3：教师工作台——按北京时间动态问候，汇总 4 门专业课测验、24 人次提交与平均得分率 61%</figcaption>
+    <figcaption>图 3：Apple SwiftUI 风格教师工作台——按北京时间动态问候，毛玻璃导航与胶囊按钮汇总测验数量、累计作答与平均得分率</figcaption>
   </figure>
 
   <div class="page-break"></div>
@@ -602,7 +602,7 @@ function buildIntroHtml() {
   <h1><span class="sec-no">08</span>界面实景：AI 学情诊断与可视化图表</h1>
   <figure>
     <img src="${imgUri("teacher-stats-view.png")}" alt="教师班级学情统计页" style="max-height:224mm" />
-    <figcaption>图 6：《操作系统》测验结果页——集成了课堂投屏入口、AI 班级学情诊断、3 个典型共性误区、3 分钟讲评提纲、一键生成巩固测验、5 档分数分布柱状图及带 60% 警戒线的知识点雷达图</figcaption>
+    <figcaption>图 6：测验结果与诊断分析页（SwiftUI 视觉升级版）——集成大屏投屏入口、AI 班级学情诊断、典型共性误区、3 分钟讲评提纲、一键生成巩固测验、5 档分数分布柱状图及带 60% 警戒线的知识点雷达图</figcaption>
   </figure>
 
   <div class="page-break"></div>
@@ -613,14 +613,14 @@ function buildIntroHtml() {
   </figure>
   <figure>
     <img src="${imgUri("submission-review.png")}" alt="教师查看学生作答详情" style="max-height:112mm" />
-    <figcaption>图 8：教师查看学生逐题作答详情（王芳）——完整呈现所有选项、红绿对错标识以及 KaTeX 高清数学公式（如 EAT 计算式）</figcaption>
+    <figcaption>图 8：教师查看学生逐题作答详情（王芳）——完整呈现所有选项、红绿对错标识、KaTeX 数学公式与 Xcode Dark 风格代码块</figcaption>
   </figure>
 
   <div class="page-break"></div>
   <h1><span class="sec-no">10</span>项目实景补充及发表、获奖与原创说明</h1>
   <figure>
     <img src="${imgUri("submission-short-answer.png")}" alt="简答题评分与教师人工复核" style="max-height:74mm" />
-    <figcaption>图 9：简答题 AI 逐点评分与教师人工复核视图（王芳）——完整呈现参考答案、4 项评分要点、置信度标签、AI 总评与教师复核评语（12/16 分）</figcaption>
+    <figcaption>图 9：简答题 AI 逐点评分与教师人工复核视图（王芳）——完整呈现参考答案、2 项评分要点、置信度胶囊、AI 总评与“采纳 / 人工改分”操作（18/25 分）</figcaption>
   </figure>
   <figure>
     <img src="${imgUri("login.png")}" alt="教师登录页" style="max-height:58mm" />
@@ -914,6 +914,18 @@ if (question.rubric?.length) {
 
   <h2>7.3 学情聚合、雷达图与一键巩固闭环</h2>
   <p><code>src/lib/analytics.ts</code> 修复了早期同名知识点未聚合的缺陷（统一去空白、小写归一化），输出 5 档分数分布（<code>&lt;60</code>、<code>60–69</code>、<code>70–79</code>、<code>80–89</code>、<code>90–100</code>）与知识点掌握率；前端以原生 SVG 绘制带 <strong>60% 警戒虚线</strong> 的雷达图（画布 <code>440×272</code> 完整容纳长标签）。当存在 ≥1 份作答时，教师可触发 <code>POST /api/quizzes/[id]/diagnose</code> 生成典型共性误区与 <strong>3 分钟讲评提纲</strong>，再点击「针对薄弱点生成巩固测验」跳转至 <code>/teacher/create?remedialFrom=&lt;quizId&gt;</code> 自动预填讲义与薄弱点。</p>
+
+  <div class="page-break"></div>
+  <h2>7.4 界面实景：Apple SwiftUI 视觉重构与实时投屏验证</h2>
+  <p>系统全站遵循 <strong>Apple SwiftUI / macOS Sequoia &amp; iOS 18 HIG</strong> 视觉规范重构：采用 Apple System Blue（<code>#0071E3</code>）与浅灰画布（<code>#F5F5F7</code>）、毛玻璃吸顶导航、胶囊按钮、原生 Segmented Picker 与 iMessage 风格 AI 错题辅导气泡；课堂大屏升级为高对比 Dark Vibrancy 风格，兼顾后排可读性与实时刷新体验。</p>
+  <figure>
+    <img src="${imgUri("live-screen.png")}" alt="Apple TV Dark Vibrancy 实时课堂投屏大屏" style="max-height:92mm" />
+    <figcaption>图 7-1：实时课堂投屏大屏（macOS Dark Vibrancy 风格）——2 秒 no-store 轮询穿透隧道，支持匿名/实名一键切换</figcaption>
+  </figure>
+  <figure>
+    <img src="${imgUri("teacher-stats-view.png")}" alt="SwiftUI 风格学情诊断与图表" style="max-height:112mm" />
+    <figcaption>图 7-2：教师端学情诊断与 Swift Charts 风格可视化——AI 3 分钟讲评提纲、5 档分数柱状图与 60% 警戒线知识点雷达图</figcaption>
+  </figure>
 
   <div class="page-break"></div>
   <h1><span class="sec-no">08</span>MySQL 持久化、幂等迁移与多教师安全隔离</h1>
