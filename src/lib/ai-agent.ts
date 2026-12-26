@@ -196,7 +196,7 @@ export function buildBloomDistribution(questions: Question[]): Record<string, nu
   return dist;
 }
 
-async function callJsonChat(system: string, user: string, temperature = 0.2, timeoutMs = 45000): Promise<unknown> {
+async function callJsonChat(system: string, user: string, temperature = 0.2, timeoutMs = 60000): Promise<unknown> {
   const { apiKey, baseUrl, model } = getAiConfig();
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
@@ -240,7 +240,7 @@ ${request.sourceContent.slice(0, 14000)}
     "你是高校教学设计专家，擅长提炼课程知识图谱与布鲁姆认知目标。只输出 JSON。",
     prompt,
     0.2,
-    30000,
+    45000,
   );
   const rec = asRecord(raw);
   const kpList = Array.isArray(rec.knowledgePoints)
@@ -270,7 +270,7 @@ async function runStreamingGenerateStage(
       temperature: 0.2,
       response_format: { type: "json_object" },
     }),
-    signal: AbortSignal.timeout(90000),
+    signal: AbortSignal.timeout(120000),
   });
 
   if (!response.ok || !response.body) {
@@ -374,7 +374,7 @@ ${JSON.stringify(simplified)}
     "你是严谨的高校命题质检官，只关注事实准确性、唯一解与 Rubric 可操作性。只输出 JSON。",
     prompt,
     0.1,
-    45000,
+    120000,
   );
   return applyCriticRevisions(questions, raw, request.topic);
 }
