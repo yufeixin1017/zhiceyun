@@ -207,8 +207,8 @@ export function LiveClassroomScreen({
                         style={{
                           width: `${snapshot.count ? qs.correctRate : 0}%`,
                           background: snapshot.count && qs.correctRate < 60
-                            ? "linear-gradient(90deg, #f59e0b, #f97316)"
-                            : "linear-gradient(90deg, #6366f1, #2dd4bf)",
+                            ? "linear-gradient(90deg, #ff9f0a, #ff6b00)"
+                            : "linear-gradient(90deg, #0a84ff, #30d158)",
                         }}
                       />
                     </div>

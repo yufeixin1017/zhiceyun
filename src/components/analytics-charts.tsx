@@ -25,8 +25,8 @@ export function ScoreDistributionChart({
           const y = 140 - ratio * 105;
           return (
             <g key={ratio}>
-              <line x1="34" y1={y} x2="404" y2={y} stroke="#eaedf5" strokeDasharray={ratio === 0 ? undefined : "4 4"} />
-              <text x="26" y={y + 4} textAnchor="end" fontSize="10" fill="#929bb0">
+              <line x1="34" y1={y} x2="404" y2={y} stroke="#e5e5ea" strokeDasharray={ratio === 0 ? undefined : "4 4"} />
+              <text x="26" y={y + 4} textAnchor="end" fontSize="10" fill="#86868b">
                 {Math.round(maxCount * ratio)}
               </text>
             </g>
@@ -34,8 +34,8 @@ export function ScoreDistributionChart({
         })}
 
         {/* Pass threshold divider between <60 and 60-69 */}
-        <line x1="112" y1="24" x2="112" y2="144" stroke="#e69958" strokeDasharray="3 3" strokeWidth="1.2" />
-        <text x="116" y="32" fontSize="9.5" fill="#c97a2f" fontWeight="600">及格线 60</text>
+        <line x1="112" y1="24" x2="112" y2="144" stroke="#ff9500" strokeDasharray="3 3" strokeWidth="1.2" />
+        <text x="116" y="32" fontSize="9.5" fill="#c96a00" fontWeight="600">及格线 60</text>
 
         {buckets.map((bucket, idx) => {
           const x = 48 + idx * 72;
@@ -43,7 +43,7 @@ export function ScoreDistributionChart({
           const y = 140 - barHeight;
           const isPass = bucket.key !== "0-59";
           const active = hovered === bucket.key;
-          const fill = isPass ? (active ? "#4647c7" : "#5b5ce2") : (active ? "#cf6f2b" : "#e69958");
+          const fill = isPass ? (active ? "#005bb5" : "#0071e3") : (active ? "#c96a00" : "#ff9500");
           return (
             <g
               key={bucket.key}
@@ -51,14 +51,14 @@ export function ScoreDistributionChart({
               onMouseLeave={() => setHovered(null)}
               style={{ cursor: "pointer" }}
             >
-              <rect x={x} y={y} width="46" height={barHeight} rx="7" fill={fill} />
-              <text x={x + 23} y={y - 7} textAnchor="middle" fontSize="11" fontWeight="700" fill="#17233c">
+              <rect x={x} y={y} width="46" height={barHeight} rx="9" fill={fill} />
+              <text x={x + 23} y={y - 7} textAnchor="middle" fontSize="11" fontWeight="700" fill="#1d1d1f">
                 {bucket.count} 人
               </text>
-              <text x={x + 23} y={160} textAnchor="middle" fontSize="11" fill="#68738a" fontWeight={active ? "700" : "500"}>
+              <text x={x + 23} y={160} textAnchor="middle" fontSize="11" fill="#6e6e73" fontWeight={active ? "700" : "500"}>
                 {bucket.label}
               </text>
-              <text x={x + 23} y={176} textAnchor="middle" fontSize="10" fill="#929bb0">
+              <text x={x + 23} y={176} textAnchor="middle" fontSize="10" fill="#86868b">
                 {bucket.percent}%
               </text>
             </g>
@@ -99,7 +99,7 @@ export function KnowledgeRadarChart({
                 className="progress-fill"
                 style={{
                   width: `${hasSubmissions ? kp.masteryRate : 0}%`,
-                  background: kp.isWeak ? "#e69958" : undefined,
+                  background: kp.isWeak ? "#ff9500" : undefined,
                 }}
               />
             </div>
@@ -146,7 +146,7 @@ export function KnowledgeRadarChart({
             key={level}
             points={polygonPoints(level)}
             fill="none"
-            stroke="#e4e8f2"
+            stroke="#e5e5ea"
             strokeWidth="1"
           />
         ))}
@@ -155,7 +155,7 @@ export function KnowledgeRadarChart({
         <polygon
           points={polygonPoints(0.6)}
           fill="none"
-          stroke="#e69958"
+          stroke="#ff9500"
           strokeWidth="1.3"
           strokeDasharray="4 4"
         />
@@ -168,13 +168,13 @@ export function KnowledgeRadarChart({
             : kp.knowledgePoint;
           return (
             <g key={kp.knowledgePoint}>
-              <line x1={cx} y1={cy} x2={outer.x} y2={outer.y} stroke="#eaedf5" />
+              <line x1={cx} y1={cy} x2={outer.x} y2={outer.y} stroke="#e5e5ea" />
               <text
                 x={labelPos.x}
                 y={labelPos.y + 4}
                 textAnchor={labelPos.x < cx - 8 ? "end" : labelPos.x > cx + 8 ? "start" : "middle"}
                 fontSize="10.5"
-                fill={kp.isWeak ? "#c96d28" : "#44516d"}
+                fill={kp.isWeak ? "#c96a00" : "#1d1d1f"}
                 fontWeight={activeIndex === i || kp.isWeak ? "700" : "500"}
                 style={{ cursor: "pointer" }}
                 onMouseEnter={() => setActiveIndex(i)}
@@ -190,8 +190,8 @@ export function KnowledgeRadarChart({
           <>
             <polygon
               points={dataPolygon}
-              fill="rgba(91, 92, 226, 0.22)"
-              stroke="#5b5ce2"
+              fill="rgba(0, 113, 227, 0.18)"
+              stroke="#0071e3"
               strokeWidth="2.2"
               strokeLinejoin="round"
             />
@@ -203,7 +203,7 @@ export function KnowledgeRadarChart({
                   cx={p.x}
                   cy={p.y}
                   r={activeIndex === i ? 6 : 4.2}
-                  fill={kp.isWeak ? "#e69958" : "#5b5ce2"}
+                  fill={kp.isWeak ? "#ff9500" : "#0071e3"}
                   stroke="white"
                   strokeWidth="1.5"
                   style={{ cursor: "pointer" }}
